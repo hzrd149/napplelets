@@ -26,6 +26,9 @@ export default defineConfig({
       requires: ['fs'],
       optional: ['theme'],
       icon: nappletIcon(import.meta.url),
+      // Roles (`z`) with a bare `open` intent (`i`) each: opening needs no
+      // payload, so the runtime only launches or focuses this napplet.
+      archetypes: [{ slug: 'file-manager', convention: 'napplet:file-manager/open' }],
       artifactMode: 'single-file',
     }),
   ],

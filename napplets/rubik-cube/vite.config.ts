@@ -12,6 +12,12 @@ export default defineConfig({
       description: "A 3D Rubik's Cube to orbit, twist, scramble and solve.",
       requires: [],
       icon: nappletIcon(import.meta.url),
+      // Roles (`z`) with a bare `open` intent (`i`) each: opening needs no
+      // payload, so the runtime only launches or focuses this napplet.
+      archetypes: [
+        { slug: 'game', convention: 'napplet:game/open' },
+        { slug: 'puzzle', convention: 'napplet:puzzle/open' },
+      ],
       artifactMode: 'single-file',
     }),
   ],

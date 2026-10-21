@@ -55,23 +55,25 @@ export default defineConfig({
       // has to look like Notepad.
       configSchema,
       // The role this napplet fulfils, so a shell can route
-      // `intent.open('text-editor', …)` here. `text-editor` rather than the
-      // broader `editor`: Notepad refuses anything that is not UTF-8 text, so
-      // claiming to handle every kind of editing would be a promise it breaks
-      // on the first image. The slug is not yet in `napplet/naps`
-      // `ARCHETYPES.md`, where slugs are first-come-first-served and
-      // maintainer-approved -- register it there before treating it as stable.
+      // `intent.open('napplet:text-editor/open', …)` here. `text-editor` rather
+      // than the broader `editor`: Notepad refuses anything that is not UTF-8
+      // text, so claiming to handle every kind of editing would be a promise it
+      // breaks on the first image. Archetype names need no registration (NAAT
+      // is deprecated); the convention URI is the contract.
       //
       // The plugin emits one `z` role tag and one `i` intent tag per action, and
       // also embeds them in the built head, so changing them changes the
-      // artifact hash. One entry per action. `open` is NAP-INTENT's default action, `edit` is
-      // what a caller that means "let the user change this" reaches for; both
-      // land in the same editor, because Notepad has no read-only mode. A
-      // caller using `edit` against an `open`-only handler resolves to no
-      // handler at all, so declaring only one would drop half the callers.
+      // artifact hash. `params` advertises the payload fields `parseOpenIntent`
+      // reads, so `napplet:text-editor/open?path=/a.txt&line=3` works as a
+      // query-string invocation. One entry per action. `open` is NAP-INTENT's
+      // default action, `edit` is what a caller that means "let the user change
+      // this" reaches for; both land in the same editor, because Notepad has no
+      // read-only mode. A caller using `edit` against an `open`-only handler
+      // resolves to no handler at all, so declaring only one would drop half
+      // the callers.
       archetypes: [
-        { slug: 'text-editor', convention: 'napplet:text-editor/open' },
-        { slug: 'text-editor', convention: 'napplet:text-editor/edit' },
+        { slug: 'text-editor', convention: 'napplet:text-editor/open', params: ['path', 'line'] },
+        { slug: 'text-editor', convention: 'napplet:text-editor/edit', params: ['path', 'line'] },
       ],
       // Inline all JS/CSS into one `index.html`. NIP-5D loads a napplet as a
       // single self-contained `/index.html` via `iframe.srcdoc` with

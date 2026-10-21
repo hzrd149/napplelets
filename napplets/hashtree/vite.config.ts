@@ -110,10 +110,14 @@ export default defineConfig({
         'storage', // recently opened trees
       ],
       icon: nappletIcon(import.meta.url),
+      // Roles (`z`) with a bare `open` intent (`i`) each: opening needs no
+      // payload, so the runtime only launches or focuses this napplet.
+      archetypes: [{ slug: 'file-browser', convention: 'napplet:file-browser/open' }],
       artifactMode: 'single-file',
-      // No `archetypes` yet: references come from the entry screen. NAP-INTENT
-      // can now deliver a payload (`intent.onDelivery`), so advertising an
-      // `htree` open intent is possible once a convention for it exists.
+      // Only the bare `open` intent is advertised (see `archetypes` above):
+      // references come from the entry screen. NAP-INTENT can deliver a
+      // payload (`intent.onDelivery`), so accepting a reference on open is
+      // possible once a handler is wired up.
       configSchema,
     }),
   ],

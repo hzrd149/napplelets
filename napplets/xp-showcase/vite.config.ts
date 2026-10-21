@@ -71,6 +71,9 @@ export default defineConfig({
       requires: ['theme'],
       optional: ['resource', 'config', 'storage'],
       icon: nappletIcon(import.meta.url),
+      // Roles (`z`) with a bare `open` intent (`i`) each: opening needs no
+      // payload, so the runtime only launches or focuses this napplet.
+      archetypes: [{ slug: 'theme-preview', convention: 'napplet:theme-preview/open' }],
       configSchema,
     }),
   ],

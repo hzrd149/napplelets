@@ -38,6 +38,12 @@ export default defineConfig({
       requires: ['identity', 'outbox'],
       optional: ['config', 'common'],
       icon: nappletIcon(import.meta.url),
+      // Roles (`z`) with a bare `open` intent (`i`) each: opening needs no
+      // payload, so the runtime only launches or focuses this napplet.
+      archetypes: [
+        { slug: 'game', convention: 'napplet:game/open' },
+        { slug: 'puzzle', convention: 'napplet:puzzle/open' },
+      ],
       configSchema,
     }),
   ],

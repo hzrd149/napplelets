@@ -39,6 +39,9 @@ export default defineConfig({
       requires: ['identity', 'outbox'],
       optional: ['resource', 'theme', 'link', 'intent'],
       icon: nappletIcon(import.meta.url),
+      // Roles (`z`) with a bare `open` intent (`i`) each: opening needs no
+      // payload, so the runtime only launches or focuses this napplet.
+      archetypes: [{ slug: 'feed', convention: 'napplet:feed/open' }],
       artifactMode: 'single-file',
     }),
   ],

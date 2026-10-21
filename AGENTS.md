@@ -177,6 +177,14 @@ and defensively strips retired app-owned shim bootstrap from older templates.
   sets. The plugin also embeds this metadata in the built `<head>`, so editing
   it changes the artifact hash.
 
+- **Archetypes:** every napplet declares its roles in `vite.config.ts`
+  `archetypes`, which emits a `z` role tag plus an `i` intent tag per entry.
+  Each role gets at least a bare `napplet:<slug>/open` intent, which takes no
+  payload, so the runtime just launches or focuses the napplet. Only declare
+  other actions, or `params` naming payload fields, when the napplet handles
+  them through `intent.onDelivery` (see notepad). Slugs are free-form
+  `[a-z0-9-]`; NAAT registration is deprecated.
+
 - **Artifact identity:** any built-byte change (including embedded metadata or
   the icon) changes the `x` hash and thus the napplet identity and storage
   scoping — treat it as intentional.
