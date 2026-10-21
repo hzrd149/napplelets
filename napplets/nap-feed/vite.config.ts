@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { nip5aManifest } from '@napplet/vite-plugin';
+import { nappletIcon } from '../../scripts/lib/napplet-icon.mjs';
 
 export default defineConfig({
   plugins: [
@@ -10,7 +11,9 @@ export default defineConfig({
       nappletType: 'nap-feed',
       title: 'Napplet Feed',
       description: 'Napplet manifests published by your contacts, with quick naddr copy.',
-      requires: ['config', 'identity', 'outbox', 'theme'],
+      requires: ['identity', 'outbox'],
+      optional: ['config', 'theme'],
+      icon: nappletIcon(import.meta.url),
       artifactMode: 'single-file',
       configSchema: {
         type: 'object',

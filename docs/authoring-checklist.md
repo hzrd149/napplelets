@@ -59,5 +59,9 @@ Use this checklist before shipping meaningful changes to a napplet.
 - [ ] `pnpm build` passes.
 - [ ] The build is a single self-contained `index.html` (JS/CSS inlined) with no
       external asset references — required for `iframe.srcdoc` loading.
-- [ ] Manifest-affecting changes are intentional: config schema, requires list,
-      and built artifacts all affect aggregate hash behavior.
+- [ ] The manifest has a meaningful plain-text `description` (the build fails
+      without one) and an `icon` PNG/JPEG/WebP.
+- [ ] Domains are split correctly: `requires` (`R`) for full functionality,
+      `optional` (`O`) for integrations the app degrades without.
+- [ ] Artifact-affecting changes are intentional: embedded head metadata, the
+      icon and built bytes all change the `x` artifact hash.

@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { nip5aManifest } from '@napplet/vite-plugin';
+import { nappletIcon } from '../../scripts/lib/napplet-icon.mjs';
 import type { NappletConfigSchema } from '@napplet/sdk';
 
 const configSchema = {
@@ -26,13 +27,17 @@ export default defineConfig({
     // there is no served origin from which the shell could fetch an external
     // `<script src>`/`<link href>`, so the whole napplet must be one inlined
     // file. `vite-plugin-singlefile` produces that artifact; `nip5aManifest`
-    // then content-addresses it for the NIP-5A manifest.
+    // then hashes it into the NIP-5D manifest's `x` tag.
     viteSingleFile(),
     nip5aManifest({
       nappletType: 'minesweeper',
       title: 'Minesweeper',
       description: 'A Windows XP-style Minesweeper game with a Nostr friends feed.',
-      requires: ['config', 'identity', 'outbox', 'common'],
+      // The Friends view and Publish Result need `identity` and `outbox`; the
+      // game itself runs without any shell domain.
+      requires: ['identity', 'outbox'],
+      optional: ['config', 'common'],
+      icon: nappletIcon(import.meta.url),
       configSchema,
     }),
   ],

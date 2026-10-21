@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { nip5aManifest } from '@napplet/vite-plugin';
+import { nappletIcon } from '../../scripts/lib/napplet-icon.mjs';
 import type { NappletConfigSchema } from '@napplet/sdk';
 
 const configSchema = {
@@ -44,7 +45,7 @@ export default defineConfig({
     // there is no served origin from which the shell could fetch an external
     // `<script src>`/`<link href>`, so the whole napplet must be one inlined
     // file. `vite-plugin-singlefile` produces that artifact; `nip5aManifest`
-    // then content-addresses it for the NIP-5A manifest.
+    // then hashes it into the NIP-5D manifest's `x` tag.
     viteSingleFile(),
     nip5aManifest({
       nappletType: 'xp-showcase',
@@ -65,7 +66,11 @@ export default defineConfig({
       // `config` carries the two placement-owned settings above. `storage`
       // keeps only this reader's own view state -- the chosen skin and tab --
       // which is a preference of whoever is looking, not of whoever placed it.
-      requires: ['theme', 'resource', 'config', 'storage'],
+      //
+      // Only `theme` is an `R` tag; the showcase degrades without the rest.
+      requires: ['theme'],
+      optional: ['resource', 'config', 'storage'],
+      icon: nappletIcon(import.meta.url),
       configSchema,
     }),
   ],

@@ -46,7 +46,10 @@ itself is **not** in this repo — only the napplet side of the boundary.
 - `napplets/<name>/` — one napplet per directory, named `@napplelets/<name>` in its package.json.
 - `lib/<name>/` — shared workspace packages consumed by napplets.
 - `docs/` — shared, repo-wide NIP-5D authoring context (single source of truth).
-- `.agents/skills/` — napplet design, build, port, and verification skills.
+- `.agents/skills/` — the upstream napplet skills (`napplet-*`: design, build, ui,
+  icon, sdk, port, interop, migrate, test, make), copied verbatim from
+  `github.com/napplet/napplet` `skills/` and mirrored in `.claude/skills/`.
+  Re-sync both from upstream rather than editing them locally.
 - `scripts/new-napplet.mjs` — scaffolder (+ `scripts/lib/adopt.mjs`).
 - `tsconfig.base.json` — every napplet's `tsconfig.json` extends this.
 - `pnpm-workspace.yaml` — workspace = `lib/*` + `napplets/*`.
@@ -93,10 +96,10 @@ is a Deno tool published to JSR with no Node bin, so `tools/napplet-cli` exposes
 it as the `napplet` launcher (a root `workspace:*` devDependency) that runs
 the pnpm-installed `@napplet/cli/cli` entry point via Deno — **Deno must be
 installed**. A single root
-`.napplet/config.json` sets `discover.roots: ["napplets"]`; the `--all` commands
+`.napplet/config.yaml` sets `discover.roots: ["napplets"]`; the `--all` commands
 treat every built napplet folder as its own deploy target (folder name = the
 named-site `d` tag, so it must match `^[a-z0-9-]{1,13}$`). Add `relays` and
-`blossomServers` to the root `.napplet/config.json` before `pnpm deploy` — network
+`blossomServers` to the root `.napplet/config.yaml` before `pnpm deploy` — network
 deploy fails fast without at least one of each. Napplets themselves carry no
 `.napplet` deploy config; filtered build, test, verify, and conformance scripts
 remain available per package.
@@ -133,7 +136,7 @@ on malformed envelopes, boot failures, or forbidden-global references
 ## Adding a napplet
 
 ```bash
-pnpm new <name> ["Display Title"]   # then: pnpm install
+pnpm new <name> ["Display Title"] ["Description"]   # then: pnpm install
 ```
 
 Always scaffold — never hand-roll a package — so the single-file build and
@@ -162,16 +165,27 @@ and defensively strips retired app-owned shim bootstrap from older templates.
 
 - **Single-file build is mandatory.** Set `artifactMode: 'single-file'` in
   `nip5aManifest(...)` to inline JS/CSS into one `index.html` (the srcdoc iframe
-  has no origin to fetch external assets from). The `requires` array declares
-  every NAP domain the app uses because the current Kehto/Paja host derives
-  injected grants from that list; degradable features still use property checks
-  and fallbacks. This is a host compatibility constraint, not normative NIP-5D
-  optional-capability semantics.
+  has no origin to fetch external assets from).
 
-- **Manifest aggregate hash:** the NIP-5A path tags content-address the built
-  artifact; `requires` is separate NIP-5D manifest metadata. Any built-byte
-  change changes the napplet identity (and thus storage scoping) — treat it as
-  intentional.
+- **Manifest shape (vite-plugin ≥ 0.15, CLI ≥ 0.7):** kind `35129` with one
+  `["x", <sha256 of index.html>]` artifact hash, the plain-text `description`
+  as event `content` (required — the build fails without it), `requires` →
+  `R` tags for domains full functionality needs, `optional` → `O` tags for
+  integrations the app degrades without, and `archetypes` → `z`/`i` tags.
+  `R`/`O` are declarations, never grants: every domain is still
+  presence-checked at runtime with a usable fallback. Kehto/Paja reads both
+  sets. The plugin also embeds this metadata in the built `<head>`, so editing
+  it changes the artifact hash.
+
+- **Artifact identity:** any built-byte change (including embedded metadata or
+  the icon) changes the `x` hash and thus the napplet identity and storage
+  scoping — treat it as intentional.
+
+- **Icons:** each napplet keeps an `icon.svg` design master and an exported
+  256 px `icon.png` beside `vite.config.ts`, wired with
+  `icon: nappletIcon(import.meta.url)` from `scripts/lib/napplet-icon.mjs`.
+  NIP-5D icons must be PNG, JPEG or WebP (not SVG). Re-export the PNG after
+  editing the SVG (e.g. `inkscape icon.svg -w 256 -h 256 -o icon.png`).
 
 - **Config** is declared as a JSON Schema (in `vite.config.ts`'s `configSchema`
   and/or `config.schema.json`) with `x-napplet-*` annotations; read at runtime

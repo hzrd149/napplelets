@@ -2,7 +2,7 @@
 // Thin wrapper around the official @napplet/boilerplate generator that drops a
 // new napplet into this monorepo's napplets/ workspace.
 //
-//   pnpm new <name> ["Display Title"] [-- <extra generator flags>]
+//   pnpm new <name> ["Display Title"] ["Description"] [-- <extra generator flags>]
 //
 // It is exactly `npx @napplet/boilerplate ./napplets/<name> ...` with the
 // monorepo target path and sane defaults filled in. Anything after `--` is
@@ -21,10 +21,12 @@ const passthroughIndex = argv.indexOf('--');
 const ownArgs = passthroughIndex === -1 ? argv : argv.slice(0, passthroughIndex);
 const passthrough = passthroughIndex === -1 ? [] : argv.slice(passthroughIndex + 1);
 
-const [rawName, rawTitle] = ownArgs;
+const [rawName, rawTitle, rawDescription] = ownArgs;
 
 if (!rawName) {
-  console.error('Usage: pnpm new <name> ["Display Title"] [-- <extra generator flags>]');
+  console.error(
+    'Usage: pnpm new <name> ["Display Title"] ["Description"] [-- <extra generator flags>]',
+  );
   process.exit(1);
 }
 
@@ -78,7 +80,8 @@ if (!existsSync(join(target, 'package.json'))) {
 }
 
 // Adopt into the monorepo's DRY layout (root guidance replaces standalone copies).
-await adoptNapplet(target, { name, title });
+// The description becomes the NIP-5D manifest content; refine it in vite.config.ts.
+await adoptNapplet(target, { name, title, description: rawDescription });
 
 console.log('');
 console.log(`Created napplets/${name} ("${title}")`);
@@ -86,3 +89,5 @@ console.log('Next steps:');
 console.log('  pnpm install');
 console.log(`  pnpm --filter @napplelets/${name} dev`);
 console.log(`  pnpm --filter @napplelets/${name} verify`);
+console.log('  Review the manifest description in vite.config.ts and add an icon.png/icon.svg');
+console.log('  pair (wire it with nappletIcon from scripts/lib/napplet-icon.mjs).');

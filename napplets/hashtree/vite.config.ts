@@ -3,6 +3,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { nip5aManifest } from '@napplet/vite-plugin';
+import { nappletIcon } from '../../scripts/lib/napplet-icon.mjs';
 import type { NappletConfigSchema } from '@napplet/sdk';
 
 /**
@@ -92,12 +93,13 @@ export default defineConfig({
       nappletType: 'hashtree',
       title: 'Hashtree',
       description: 'Browse Blossom hashtree folders (BUD-15/16/17/18) read-only.',
-      // Current hosts derive the injected domain grant from this list, so every
-      // domain the app can touch must appear here. Only `resource` is actually
-      // essential -- see `src/lib/nap.ts` for the essential/degraded split that
-      // drives the UI when a host injects less than this.
+      // `R` tags: only `resource` is essential. Everything else is an `O` tag
+      // the app degrades without -- see `src/lib/nap.ts` for the
+      // essential/degraded split that drives the UI when a host injects less.
       requires: [
         'resource', // fetch blobs by hash from Blossom servers -- essential
+      ],
+      optional: [
         'outbox', // kind 30064 mutable roots + kind 10063 server lists
         'identity', // the signed-in user's pubkey, to read their BUD-03 servers
         'config', // server list, concurrency, cache budget
@@ -107,12 +109,11 @@ export default defineConfig({
         'media', // transport controls while previewing audio/video
         'storage', // recently opened trees
       ],
+      icon: nappletIcon(import.meta.url),
       artifactMode: 'single-file',
-      // No `archetypes`: NAP-INTENT's inbound envelopes are only invoke/available/
-      // handlers results and availability changes -- the protocol has no way to
-      // deliver a payload to a handler. Declaring an archetype would advertise a
-      // role this napplet cannot actually service. References come from the entry
-      // screen instead.
+      // No `archetypes` yet: references come from the entry screen. NAP-INTENT
+      // can now deliver a payload (`intent.onDelivery`), so advertising an
+      // `htree` open intent is possible once a convention for it exists.
       configSchema,
     }),
   ],

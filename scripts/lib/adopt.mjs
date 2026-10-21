@@ -15,12 +15,16 @@ const SHIM_PACKAGE = '@napplet/shim';
 // on their own — a stale entry here mints stale napplets. Keep them level with
 // what the existing napplets resolve to.
 const CURRENT_NAPPLET_PACKAGES = {
-  '@napplet/sdk': '^0.28.0',
-  '@napplet/conformance-cli': '^0.2.19',
-  '@napplet/vite-plugin': '^0.14.1',
+  '@napplet/sdk': '^0.30.0',
+  '@napplet/conformance-cli': '^0.3.4',
+  '@napplet/vite-plugin': '^0.16.1',
 };
 const STATIC_SHIM_IMPORT =
   /^[\t ]*import(?:[\t ]+[^'"\r\n]+[\t ]+from)?[\t ]*['"]@napplet\/shim(?:\/[^'"]*)?['"];?[\t ]*(?:\/\/[^\r\n]*)?\r?\n?/gm;
+
+function quote(value) {
+  return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+}
 
 function titleFromName(name) {
   return name
@@ -30,8 +34,9 @@ function titleFromName(name) {
     .join(' ');
 }
 
-export async function adoptNapplet(dir, { name, title } = {}) {
+export async function adoptNapplet(dir, { name, title, description } = {}) {
   const displayTitle = title?.trim() || titleFromName(name);
+  const displayDescription = description?.trim() || `A ${displayTitle} napplet.`;
 
   // 1. Remove duplicated shared context and the standalone template's guidance
   // test. Repo-level guidance and its validation live once at the root.
@@ -102,16 +107,31 @@ export async function adoptNapplet(dir, { name, title } = {}) {
   }
 
   // 1c. The generator hardcodes the manifest's `nappletType` to its template
-  // placeholder. That value is the napplet's identity in the NIP-5A manifest, so
+  // placeholder. That value is the napplet's `d` tag in the NIP-5D manifest, so
   // it has to match the folder name (which is also the deploy `d` tag).
   const viteConfigPath = join(dir, 'vite.config.ts');
   const viteConfig = await readFile(viteConfigPath, 'utf8');
-  const retypedViteConfig = viteConfig.replace(
+  let retypedViteConfig = viteConfig.replace(
     /(\bnappletType\s*:\s*)(['"])[^'"]*\2/,
     `$1$2${name}$2`,
   );
   if (!/\bnappletType\s*:/.test(viteConfig)) {
     throw new Error(`${viteConfigPath} has no nappletType to adopt; check the generator output`);
+  }
+  // NIP-5D manifests need a non-empty description as their content, and the
+  // plugin fails the build without one. Add it (and the title) beside
+  // `nappletType` unless the template already sets a description.
+  if (!/\bdescription\s*:/.test(retypedViteConfig)) {
+    const metadata = [`title: ${quote(displayTitle)}`, `description: ${quote(displayDescription)}`];
+    const ownLine = /^([\t ]*)(nappletType\s*:\s*(['"])[^'"]*\3,)[\t ]*$/m;
+    retypedViteConfig = ownLine.test(retypedViteConfig)
+      ? retypedViteConfig.replace(ownLine, (_, indent, entry) =>
+          [entry, ...metadata.map((line) => `${line},`)].map((line) => indent + line).join('\n'),
+        )
+      : retypedViteConfig.replace(
+          /(\bnappletType\s*:\s*(['"])[^'"]*\2)/,
+          `$1, ${metadata.join(', ')}`,
+        );
   }
   if (retypedViteConfig !== viteConfig) {
     await writeFile(viteConfigPath, retypedViteConfig);
@@ -137,7 +157,7 @@ the shared NIP-5D authoring context live at the root:
 
 - [\`../../AGENTS.md\`](../../AGENTS.md) — boundaries, workflow, verification
 - [\`../../docs/\`](../../docs) — NIP-5D, boundaries, design patterns, NAP proposals
-- [\`../../.agents/skills/\`](../../.agents/skills) — napplet design, build, and verification
+- [\`../../.agents/skills/\`](../../.agents/skills) — upstream napplet-* skills (design, build, icon, test, …)
 
 This package is the napplet side of the shell boundary only. Do not add shell or
 host code, direct \`fetch\`/\`WebSocket\`/storage, \`window.nostr\`, or an app-owned
@@ -159,9 +179,10 @@ pnpm --filter @napplelets/${name} test:conformance  # NAP conformance check
 \`\`\`
 
 The runtime injects \`window.napplet\`; app code uses \`@napplet/sdk\` for shell
-services. For current Kehto/Paja compatibility, \`vite.config.ts\` declares every
-used NAP because the host derives injected grants from that list; degradable paths
-still use injected property presence and fallbacks.
+services. \`vite.config.ts\` declares the NAP domains full functionality needs in
+\`requires\` (manifest \`R\` tags) and degradable integrations in \`optional\`
+(\`O\` tags). Neither grants access, so every path still checks injected
+property presence and falls back.
 
 Shared authoring context lives at the repo root: [\`../../docs/\`](../../docs).
 See [\`../../AGENTS.md\`](../../AGENTS.md) before changing protocol-facing behavior.

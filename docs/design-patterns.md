@@ -34,7 +34,8 @@ await storage.setItem('draft', value);
 const value = await storage.getItem('draft');
 ```
 
-Storage is scoped by napplet identity and aggregate hash on the shell side.
+Storage is scoped by napplet identity (`d` tag and artifact `x` hash) on the
+shell side, so a rebuild that changes artifact bytes can change the scope.
 Do not add browser storage fallbacks without a deliberate privacy review.
 
 ## Config

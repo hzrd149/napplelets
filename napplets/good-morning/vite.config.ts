@@ -3,6 +3,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import UnoCSS from '@unocss/vite';
 import { nip5aManifest } from '@napplet/vite-plugin';
+import { nappletIcon } from '../../scripts/lib/napplet-icon.mjs';
 
 export default defineConfig({
   plugins: [
@@ -21,18 +22,23 @@ export default defineConfig({
     },
     UnoCSS(),
     svelte(),
-    // The kind-35129 manifest is build-signed from this option. `nappletType`
-    // becomes the manifest `d` tag, so it MUST match the launcher registry dTag
-    // ('good-morning') or the resolver REQs a non-existent manifest.
+    // `nappletType` becomes the kind-35129 manifest `d` tag, so it MUST match
+    // the launcher registry dTag ('good-morning') or the resolver REQs a
+    // non-existent manifest.
     //
-    // Capability grant list: current runtimes derive injected domains from
-    // manifest requirements. Keep every used domain here; the app still guards
-    // degraded paths so incomplete diagnostic runtimes do not crash it.
+    // Domains mirror `src/lib/nap-capabilities.ts`: the essential ones are `R`
+    // tags, the degraded ones `O` tags. Neither grants access; the app still
+    // guards degraded paths so incomplete runtimes do not crash it.
     // Explicit inlining keeps the artifact self-contained with Vite 8/Rolldown.
     viteSingleFile(),
     nip5aManifest({
       nappletType: 'good-morning',
-      requires: ['identity', 'outbox', 'resource', 'theme', 'link', 'intent'],
+      title: 'Good Morning',
+      description:
+        'A GM inbox: good-morning notes from the people you follow, marking the ones you have greeted back.',
+      requires: ['identity', 'outbox'],
+      optional: ['resource', 'theme', 'link', 'intent'],
+      icon: nappletIcon(import.meta.url),
       artifactMode: 'single-file',
     }),
   ],

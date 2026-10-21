@@ -22,7 +22,7 @@ napplelets/
 │  ├─ new-napplet.mjs   # official-generator wrapper
 │  └─ lib/adopt.mjs     # monorepo adoption + stale-template sanitizer
 ├─ tools/napplet-cli/   # Deno launcher for the root CLI
-├─ .agents/skills/      # napplet design, build, port, and verification skills
+├─ .agents/skills/      # upstream napplet-* skills (mirrored in .claude/skills/)
 ├─ tsconfig.base.json   # shared TypeScript config every napplet extends
 └─ pnpm-workspace.yaml  # workspace = lib/* + napplets/*
 ```
@@ -76,16 +76,16 @@ pnpm debug               # read-only deploy/discovery diagnostics
 ```
 
 Testing and deploy run through **`@napplet/cli`** at the repo root in monorepo
-mode: a single `.napplet/config.json` sets `discover.roots: ["napplets"]`, and the
+mode: a single `.napplet/config.yaml` sets `discover.roots: ["napplets"]`, and the
 scripts above call `napplet … --all`, treating each napplet folder as its own
 deploy target (folder name = the `d` tag). The CLI is a Deno tool from JSR (run
 via the `napplet` launcher), so **Deno must be installed**. Set
-`relays`/`blossomServers` in `.napplet/config.json` before deploying.
+`relays`/`blossomServers` in `.napplet/config.yaml` before deploying.
 
 ### Publishing all napplets
 
 Publishing signs each napplet's manifest and uploads its files. Log in once — the
-secret is stored in your OS keychain and referenced from `.napplet/config.json`,
+secret is stored in your OS keychain and referenced from `.napplet/config.yaml`,
 so subsequent deploys need no secret on the command line:
 
 ```bash
@@ -122,9 +122,9 @@ served origin from which to fetch external assets.
   read-only external bytes.
 - No `window.nostr` or direct access to signer keys, relay pools, or host DOM.
 - No app-owned `@napplet/shim` dependency or import.
-- For current Kehto/Paja compatibility, manifest `requires` lists every domain
-  the app uses because the host derives injected grants from it; degradable
-  domains must still be presence-gated with a usable fallback.
+- Manifest `requires` (`R` tags) lists the domains full functionality needs and
+  `optional` (`O` tags) the integrations the app degrades without. Neither
+  grants access, so every domain is presence-gated with a usable fallback.
 - Don't invent NAP names, numbers, or envelope domains — see
   [`docs/new-nap-proposals.md`](./docs/new-nap-proposals.md).
 

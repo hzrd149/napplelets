@@ -26,7 +26,7 @@ pnpm --filter @napplelets/notepad test:conformance  # NAP conformance check
 | --------- | --------------------------------------------------------------------------- |
 | `fs`      | everything: roots, listing, read, write, stat, pickers, and change watching |
 | `storage` | the editor's own state — open path, unsaved buffer, word wrap, last folder  |
-| `inc`     | delivery rail for payloads resolved through NAP-INTENT                      |
+| `intent`  | receives `text-editor` open/edit deliveries from other napplets             |
 | `config`  | shell-owned option to show or hide the Windows XP window frame              |
 
 The documents live on the filesystem; `storage` never holds one. Word wrap is a
@@ -40,10 +40,9 @@ renders authentic Luna instead of following the shell palette.
 Notepad advertises the `text-editor` archetype for the
 `napplet:text-editor/open` and `napplet:text-editor/edit` conventions. Callers
 use NAP-INTENT exclusively to resolve and open Notepad; they do not address this
-napplet directly. In the current NAP-INTENT contract, the shell delivers the
-resolved convention payload to the handler as an INC topic event after the
-target is ready, so `inc` remains a required delivery rail rather than a second
-dispatch API.
+napplet directly. The runtime pushes the resolved convention payload to the
+handler as an `intent.deliver` once the target is ready, and retains it until
+Notepad registers its `onDelivery` handler, so a cold start does not drop it.
 
 Every runtime domain is feature-checked at call time. With no `fs`, this
 degrades to a working scratch text editor that says so when you try to open or
@@ -86,9 +85,10 @@ advertises none.
 - No Print or Page Setup — there is no NAP for printing.
 
 The runtime injects `window.napplet`; app code uses `@napplet/sdk` for shell
-services. For current Kehto/Paja compatibility, `vite.config.ts` declares every
-used NAP because the host derives injected grants from that list; degradable paths
-still use injected property presence and fallbacks.
+services. `vite.config.ts` declares the NAP domains full functionality needs in
+`requires` (manifest `R` tags) and degradable integrations in `optional` (`O`
+tags). Neither grants access, so every path still checks injected property
+presence and falls back.
 
 Shared authoring context lives at the repo root: [`../../docs/`](../../docs).
 See [`../../AGENTS.md`](../../AGENTS.md) before changing protocol-facing behavior.

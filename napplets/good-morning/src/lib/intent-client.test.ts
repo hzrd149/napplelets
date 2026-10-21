@@ -45,14 +45,20 @@ describe('intent archetype availability', () => {
 
 describe('intent dispatch', () => {
   beforeEach(() => {
-    sdk.intent.open.mockResolvedValue({ ok: true, action: 'open', handled: true });
+    sdk.intent.open.mockResolvedValue({
+      ok: true,
+      archetype: 'note',
+      action: 'open',
+      convention: NOTE_OPEN_CONVENTION,
+      handler: 'catalog-entry',
+    });
   });
 
   it('opens the note archetype using the note convention', async () => {
     const payload = { target: { type: 'event' as const, id: 'a'.repeat(64) } };
     await expect(openNoteIntent(payload)).resolves.toBe(true);
-    expect(sdk.intent.open).toHaveBeenCalledWith('note', payload, {
-      convention: NOTE_OPEN_CONVENTION,
+    expect(sdk.intent.open).toHaveBeenCalledWith(NOTE_OPEN_CONVENTION, {
+      payload,
       behavior: { focus: true, reuse: true },
     });
   });
@@ -60,17 +66,18 @@ describe('intent dispatch', () => {
   it('opens profile and composer archetypes with their conventions', async () => {
     await openProfileIntent('a'.repeat(64));
     await openComposerIntent({ intent: 'reply' });
-    expect(sdk.intent.open).toHaveBeenNthCalledWith(
-      1,
-      'profile',
-      { pubkey: 'a'.repeat(64) },
-      { convention: PROFILE_OPEN_CONVENTION, behavior: { focus: true, reuse: true } },
-    );
-    expect(sdk.intent.open).toHaveBeenNthCalledWith(
-      2,
-      'composer',
-      { intent: 'reply' },
-      { convention: COMPOSER_OPEN_CONVENTION, behavior: { focus: true, reuse: true } },
-    );
+    expect(sdk.intent.open).toHaveBeenNthCalledWith(1, PROFILE_OPEN_CONVENTION, {
+      payload: { pubkey: 'a'.repeat(64) },
+      behavior: { focus: true, reuse: true },
+    });
+    expect(sdk.intent.open).toHaveBeenNthCalledWith(2, COMPOSER_OPEN_CONVENTION, {
+      payload: { intent: 'reply' },
+      behavior: { focus: true, reuse: true },
+    });
+  });
+
+  it('reports a runtime rejection as not opened', async () => {
+    sdk.intent.open.mockResolvedValue({ ok: false, error: 'no handler' });
+    await expect(openProfileIntent('a'.repeat(64))).resolves.toBe(false);
   });
 });

@@ -12,7 +12,7 @@
 import {
   config,
   fs,
-  incOn,
+  intentOnDelivery,
   storageGetItem,
   storageSetItem,
   type FsDirectoryEntry,
@@ -1298,7 +1298,7 @@ const actions: Record<string, () => void | Promise<void>> = {
         '',
         `Filesystem: ${has('fs') ? `${roots} folder${roots === 1 ? '' : 's'} available` : 'not granted'}`,
         `Session storage: ${has('storage') ? 'granted' : 'not granted'}`,
-        `Opens files for other napplets: ${has('inc') ? `yes, as "${ARCHETYPE}"` : 'not granted'}`,
+        `Opens files for other napplets: ${has('intent') ? `yes, as "${ARCHETYPE}"` : 'not granted'}`,
       ].join('\n'),
       'notepad',
     );
@@ -1306,15 +1306,15 @@ const actions: Record<string, () => void | Promise<void>> = {
 };
 
 /* ── Opening on request from another napplet ─────────────────────────────
- * NAP-INTENT, handler side. The manifest declares the `text-editor` archetype
- * on the `napplet:text-editor/open` convention; the shell resolves this napplet
- * from that tag and then delivers the caller's payload as a NAP-INC event on
- * the convention topic. There is no reply channel back to the caller -- the
- * shell already told it whether *dispatch* succeeded -- so everything that can
- * go wrong from here on is reported to the person looking at the editor.
+ * NAP-INTENT, handler side. The manifest advertises the `text-editor` role and
+ * the `napplet:text-editor/open` and `/edit` intents; the runtime resolves this
+ * napplet from those tags and then pushes the caller's payload as an
+ * `intent.deliver`. There is no reply channel back to the caller -- the runtime
+ * already told it whether it *accepted* delivery -- so everything that can go
+ * wrong from here on is reported to the person looking at the editor.
  */
 
-let intentSubscriptions: Subscription[] = [];
+let intentSubscription: Subscription | undefined;
 let pendingIntent: ParsedIntent | null = null;
 let intentRetryTimer: ReturnType<typeof setTimeout> | undefined;
 /** Intents are queued until the session has been restored (see `boot`). */
@@ -1509,7 +1509,7 @@ window.addEventListener('beforeunload', () => {
   clearTimeout(intentRetryTimer);
   void stopWatch();
   changeSubscription?.close();
-  for (const subscription of intentSubscriptions) subscription.close();
+  intentSubscription?.close();
   configSubscription?.close();
 });
 
@@ -1531,13 +1531,17 @@ async function boot(): Promise<void> {
   // while the session is still being read back. `drainIntent` holds anything
   // that arrives until `bootComplete` below, rather than letting it race the
   // restore and be overwritten by the file the session remembers.
-  if (has('inc')) {
+  if (has('intent')) {
     try {
-      // One subscription per declared convention -- `open` and `edit` mean the
-      // same thing here, so they share a handler.
-      intentSubscriptions = CONVENTIONS.map((convention) =>
-        incOn(convention, (event) => queueIntent(parseOpenIntent(event.payload))),
-      );
+      // The runtime retains a delivery until this handler is registered, so a
+      // cold start does not drop it. `open` and `edit` mean the same thing here,
+      // so they share a handler; anything else was not advertised and is
+      // ignored rather than guessed at.
+      const conventions: readonly string[] = CONVENTIONS;
+      intentSubscription = intentOnDelivery((delivery) => {
+        if (!conventions.includes(delivery.convention)) return;
+        queueIntent(parseOpenIntent(delivery.payload));
+      });
     } catch {
       // A shell that cannot route intents simply never sends one; every other
       // way of opening a file still works.

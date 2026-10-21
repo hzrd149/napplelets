@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { nip5aManifest } from '@napplet/vite-plugin';
+import { nappletIcon } from '../../scripts/lib/napplet-icon.mjs';
 import type { NappletConfigSchema } from '@napplet/sdk';
 
 const configSchema = {
@@ -26,11 +27,9 @@ export default defineConfig({
       nappletType: 'notepad',
       title: 'Notepad',
       description: "A Windows XP Notepad for the shell's virtual filesystem.",
-      // Every domain the app touches. The current Kehto/Paja host derives the
-      // injected grants from this list, so an omitted domain is simply absent at
-      // runtime -- the app still feature-checks each one before use.
-      //
-      // `fs` is the whole point. `storage` keeps only the editor's own state:
+      // `fs` is the whole point, so it is the one `R` tag; the rest are `O`
+      // tags. Neither grants access -- the app feature-checks each domain
+      // before use. `storage` keeps only the editor's own state:
       // which file was open, an unsaved buffer, and the word-wrap preference.
       // The documents themselves live on the filesystem, never in storage.
       //
@@ -42,13 +41,12 @@ export default defineConfig({
       // shell shortcut worth reserving and the shell keeps whatever keys it
       // wants.
       //
-      // `inc` is how an intent actually arrives. NAP-INTENT has no inbound
-      // envelope of its own: the shell resolves this napplet from the
-      // `archetype` tag below, then delivers the caller's payload over the
-      // convention's ordinary mechanism, which for `napplet:…/open` is an INC
-      // topic event. Without `inc` the archetype tag would resolve and the
-      // payload would never land.
-      requires: ['fs', 'storage', 'inc', 'config'],
+      // `intent` is how another napplet's open/edit request arrives: the
+      // runtime resolves this napplet from the `z`/`i` tags below, then pushes
+      // the payload as an `intent.deliver`.
+      requires: ['fs'],
+      optional: ['storage', 'intent', 'config'],
+      icon: nappletIcon(import.meta.url),
       // Settings owned by whoever placed this napplet, not by the person typing
       // in it. A shell that already draws its own title bar and frame around
       // the pane would otherwise show a window inside a window, and only the
@@ -64,9 +62,9 @@ export default defineConfig({
       // `ARCHETYPES.md`, where slugs are first-come-first-served and
       // maintainer-approved -- register it there before treating it as stable.
       //
-      // Archetype tags sit outside the aggregate `x` hash, so adding this does
-      // not by itself change the napplet's identity; the source change does.
-      // One tag per action. `open` is NAP-INTENT's default action, `edit` is
+      // The plugin emits one `z` role tag and one `i` intent tag per action, and
+      // also embeds them in the built head, so changing them changes the
+      // artifact hash. One entry per action. `open` is NAP-INTENT's default action, `edit` is
       // what a caller that means "let the user change this" reaches for; both
       // land in the same editor, because Notepad has no read-only mode. A
       // caller using `edit` against an `open`-only handler resolves to no

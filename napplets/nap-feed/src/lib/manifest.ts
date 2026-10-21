@@ -11,13 +11,22 @@ export interface NappletManifestSummary {
   identifier: string;
   pubkey: string;
   createdAt: number;
-  aggregateHash: string | null;
-  pathCount: number;
-  isSingleFile: boolean;
+  /** sha256 of the `/index.html` artifact; null for legacy or malformed events. */
+  artifactHash: string | null;
+  /**
+   * Published with the pre-artifact-hash schema (path tags plus an aggregate
+   * `x`). Still listed so contacts' older napplets stay visible, but never read
+   * as current identity: current shells need the author to republish it.
+   */
+  isLegacy: boolean;
   requires: string[];
+  optional: string[];
   archetypes: string[];
+  intents: string[];
   hasConfig: boolean;
 }
+
+const SHA256 = /^[0-9a-f]{64}$/;
 
 export function summarizeManifest(
   event: NostrEvent,
@@ -28,16 +37,33 @@ export function summarizeManifest(
   const identifier = firstTagValue(event, 'd');
   if (!identifier) return null;
 
+  const isLegacy = event.tags.some((tag) => tag[0] === 'path');
+  const xTags = event.tags.filter((tag) => tag[0] === 'x');
+  // Current manifests carry exactly one two-element `x`; anything else is not
+  // a usable artifact identity.
+  const artifactHash =
+    !isLegacy && xTags.length === 1 && xTags[0]?.length === 2 && SHA256.test(xTags[0][1] ?? '')
+      ? (xTags[0][1] ?? null)
+      : null;
+
   const title = firstTagValue(event, 'title') || identifier;
-  const description = firstTagValue(event, 'description') || '';
-  const aggregateHash =
-    event.tags.find((tag) => tag[0] === 'x' && tag[2] === 'aggregate')?.[1] ?? null;
-  const pathTags = event.tags.filter((tag) => tag[0] === 'path');
-  const requires = uniqueTagValues(event, 'requires');
-  const archetypes = event.tags
-    .filter((tag) => tag[0] === 'archetype')
-    .map((tag) => tag.slice(1).filter(Boolean).join(' / '))
-    .filter(Boolean);
+  // NIP-5D puts the description in `content`; legacy events used a tag.
+  const description =
+    event.content.trim() || (isLegacy ? firstTagValue(event, 'description') || '' : '');
+  const optional = uniqueTagValues(event, 'O');
+  const requires = (isLegacy ? uniqueTagValues(event, 'requires') : uniqueTagValues(event, 'R'))
+    // A domain both required and optional is treated as optional, as writers do.
+    .filter((domain) => !optional.includes(domain));
+  const archetypes = isLegacy ? uniqueTagValues(event, 'archetype') : uniqueTagValues(event, 'z');
+  const intents = isLegacy
+    ? [
+        ...new Set(
+          event.tags
+            .filter((tag) => tag[0] === 'archetype' && Boolean(tag[2]))
+            .map((tag) => tag[2] as string),
+        ),
+      ]
+    : uniqueTagValues(event, 'i');
 
   return {
     address: `${event.kind}:${event.pubkey}:${identifier}`,
@@ -52,11 +78,12 @@ export function summarizeManifest(
     identifier,
     pubkey: event.pubkey,
     createdAt: event.created_at,
-    aggregateHash,
-    pathCount: pathTags.length,
-    isSingleFile: pathTags.length === 1 && pathTags[0]?.[1] === '/index.html',
+    artifactHash,
+    isLegacy,
     requires,
+    optional,
     archetypes,
+    intents,
     hasConfig: event.tags.some((tag) => tag[0] === 'config' && Boolean(tag[1])),
   };
 }

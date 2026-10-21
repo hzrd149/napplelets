@@ -255,10 +255,13 @@ function renderBody(items: NappletManifestSummary[]): string {
 
 function renderCard(item: NappletManifestSummary): string {
   const requires = item.requires.length > 0 ? item.requires : ['No special access listed'];
-  const archetypes = item.archetypes.length > 0 ? item.archetypes : ['General napplet'];
-  const buildLabel = item.isSingleFile
-    ? 'Ready for sandboxed shells'
-    : `${item.pathCount} files listed`;
+  const roles = [...item.archetypes, ...item.intents];
+  const uses = roles.length > 0 ? roles : ['General napplet'];
+  const buildLabel = item.isLegacy
+    ? 'Older format, needs republishing'
+    : item.artifactHash
+      ? 'Ready for sandboxed shells'
+      : 'Malformed manifest';
   const settingsLabel = item.hasConfig ? 'Has settings' : 'No settings listed';
 
   return `
@@ -266,7 +269,7 @@ function renderCard(item: NappletManifestSummary): string {
       <div class="card-main">
         <p class="publisher">Published by a contact · Updated ${formatTime(item.createdAt)}</p>
         <h2>${escapeHtml(item.title)}</h2>
-        <p class="description">${escapeHtml(item.description || 'No description tag published.')}</p>
+        <p class="description">${escapeHtml(item.description || 'No description published.')}</p>
       </div>
       <div class="copy-box">
         <button type="button" data-copy-naddr="${escapeHtml(item.naddr)}" data-copy-title="${escapeHtml(item.title)}">Copy naddr</button>
@@ -284,9 +287,17 @@ function renderCard(item: NappletManifestSummary): string {
       <div class="chips" aria-label="Shell capabilities needed">
         ${requires.map((value) => `<span>${escapeHtml(value)}</span>`).join('')}
       </div>
+      ${
+        item.optional.length > 0
+          ? `<p class="section-label">Uses when available</p>
+      <div class="chips subtle" aria-label="Optional shell capabilities">
+        ${item.optional.map((value) => `<span>${escapeHtml(value)}</span>`).join('')}
+      </div>`
+          : ''
+      }
       <p class="section-label">Works well as</p>
       <div class="chips subtle" aria-label="Suggested uses">
-        ${archetypes.map((value) => `<span>${escapeHtml(value)}</span>`).join('')}
+        ${uses.map((value) => `<span>${escapeHtml(value)}</span>`).join('')}
       </div>
     </article>
   `;

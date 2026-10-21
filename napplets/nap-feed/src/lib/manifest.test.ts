@@ -10,21 +10,39 @@ const baseEvent: NostrEvent = {
   tags: [
     ['d', 'good-morning'],
     ['title', 'Good Morning'],
+    ['x', 'a'.repeat(64)],
+    ['z', 'feed'],
+    ['i', 'napplet:feed/open'],
+    ['i', 'napplet:feed/open'],
+    ['R', 'identity'],
+    ['R', 'outbox'],
+    ['R', 'identity'],
+    ['R', 'theme'],
+    ['O', 'theme'],
+    ['icon', 'c'.repeat(64), 'image/png'],
+    ['config', '{"type":"object"}'],
+  ],
+  content: 'A GM inbox',
+  sig: '2'.repeat(128),
+};
+
+const legacyEvent: NostrEvent = {
+  ...baseEvent,
+  tags: [
+    ['d', 'good-morning'],
+    ['title', 'Good Morning'],
     ['description', 'A GM inbox'],
     ['path', '/index.html', 'a'.repeat(64)],
     ['x', 'b'.repeat(64), 'aggregate'],
     ['requires', 'identity'],
     ['requires', 'outbox'],
-    ['requires', 'identity'],
-    ['archetype', 'feed', 'NAP-5'],
-    ['config', '{"type":"object"}'],
+    ['archetype', 'feed', 'napplet:feed/open'],
   ],
   content: '',
-  sig: '2'.repeat(128),
 };
 
 describe('summarizeManifest', () => {
-  it('extracts display metadata without artifact bytes', () => {
+  it('extracts display metadata from a current manifest', () => {
     const summary = summarizeManifest(baseEvent, ['wss://relay.example']);
 
     expect(summary).toMatchObject({
@@ -32,14 +50,44 @@ describe('summarizeManifest', () => {
       title: 'Good Morning',
       description: 'A GM inbox',
       identifier: 'good-morning',
-      aggregateHash: 'b'.repeat(64),
-      pathCount: 1,
-      isSingleFile: true,
+      artifactHash: 'a'.repeat(64),
+      isLegacy: false,
       requires: ['identity', 'outbox'],
-      archetypes: ['feed / NAP-5'],
+      optional: ['theme'],
+      archetypes: ['feed'],
+      intents: ['napplet:feed/open'],
       hasConfig: true,
     });
     expect(summary?.naddr).toMatch(/^naddr1/);
+  });
+
+  it('flags legacy manifests without reading the aggregate as artifact identity', () => {
+    expect(summarizeManifest(legacyEvent)).toMatchObject({
+      description: 'A GM inbox',
+      artifactHash: null,
+      isLegacy: true,
+      requires: ['identity', 'outbox'],
+      optional: [],
+      archetypes: ['feed'],
+      intents: ['napplet:feed/open'],
+    });
+  });
+
+  it('ignores a description tag on current manifests', () => {
+    const summary = summarizeManifest({
+      ...baseEvent,
+      content: '  ',
+      tags: [...baseEvent.tags, ['description', 'not used']],
+    });
+    expect(summary?.description).toBe('');
+  });
+
+  it('rejects a current manifest whose x tag is not a single artifact hash', () => {
+    const summary = summarizeManifest({
+      ...baseEvent,
+      tags: [...baseEvent.tags, ['x', 'd'.repeat(64)]],
+    });
+    expect(summary?.artifactHash).toBeNull();
   });
 
   it('rejects non-addressable or wrong-kind events', () => {

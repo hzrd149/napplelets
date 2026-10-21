@@ -6,9 +6,6 @@ export const NOTE_ARCHETYPE = 'note' as const;
 export const PROFILE_ARCHETYPE = 'profile' as const;
 export const COMPOSER_ARCHETYPE = 'composer' as const;
 
-export type GMArchetype =
-  typeof NOTE_ARCHETYPE | typeof PROFILE_ARCHETYPE | typeof COMPOSER_ARCHETYPE;
-
 export const NOTE_OPEN_CONVENTION = 'napplet:note/open' as const;
 export const PROFILE_OPEN_CONVENTION = 'napplet:profile/open' as const;
 export const COMPOSER_OPEN_CONVENTION = 'napplet:composer/open' as const;
@@ -39,31 +36,29 @@ export function subscribeArchetypeAvailability(
   }
 }
 
-async function openIntent(
-  archetype: GMArchetype,
-  payload: unknown,
-  convention: string,
-): Promise<boolean> {
+// The convention URI is authoritative: the runtime derives the archetype and
+// action from it. An `ok` result means the runtime accepted delivery.
+async function openIntent(convention: string, payload: unknown): Promise<boolean> {
   if (!isNapDomainPresent('intent')) return false;
   try {
-    const result = await intent.open(archetype, payload, {
-      convention,
+    const result = await intent.open(convention, {
+      payload,
       behavior: { focus: true, reuse: true },
     });
-    return result.ok && result.handled;
+    return result.ok;
   } catch {
     return false;
   }
 }
 
 export function openNoteIntent(payload: NoteViewerOpenPayload): Promise<boolean> {
-  return openIntent(NOTE_ARCHETYPE, payload, NOTE_OPEN_CONVENTION);
+  return openIntent(NOTE_OPEN_CONVENTION, payload);
 }
 
 export function openProfileIntent(pubkey: string): Promise<boolean> {
-  return openIntent(PROFILE_ARCHETYPE, { pubkey }, PROFILE_OPEN_CONVENTION);
+  return openIntent(PROFILE_OPEN_CONVENTION, { pubkey });
 }
 
 export function openComposerIntent(payload: unknown): Promise<boolean> {
-  return openIntent(COMPOSER_ARCHETYPE, payload, COMPOSER_OPEN_CONVENTION);
+  return openIntent(COMPOSER_OPEN_CONVENTION, payload);
 }

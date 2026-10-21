@@ -51,10 +51,12 @@ Vite plugin for single-file builds and a local manifest/hash workflow.
 import { nip5aManifest } from '@napplet/vite-plugin';
 ```
 
-Set `artifactMode: 'single-file'` for the NIP-5D artifact shape. The plugin can
-write a local `.nip5a-manifest.json` when `VITE_DEV_PRIVKEY_HEX` is set. Declare
-every used domain through `requires` because current Kehto/Paja hosts derive the
-injected grant from it; this is a runtime compatibility constraint. Presence-gate
-degradable paths as a robustness fallback.
+Set `artifactMode: 'single-file'` for the NIP-5D artifact shape. From 0.15 the
+plugin emits the current manifest schema into `dist/.nip5a-manifest.json`
+(unsigned unless `VITE_DEV_PRIVKEY_HEX` is set): one `x` artifact hash, the
+required `description` as event `content`, `requires` → `R` tags, `optional` →
+`O` tags, `archetypes` → `z`/`i` tags, and `icon: { data, mimeType }` (PNG,
+JPEG or WebP bytes) → an `icon` tag plus an embedded head data URL. `R`/`O`
+declare; they never grant, so presence-gate every domain with a fallback.
 
 Production relay publishing is intentionally outside this boilerplate.

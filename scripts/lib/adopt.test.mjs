@@ -62,16 +62,16 @@ test('adopts old boilerplate without app-owned runtime bootstrap', async () => {
       writeFile(join(dir, '.gitignore'), 'node_modules\ndist\n'),
     ]);
 
-    await adoptNapplet(dir, { name: 'test-napplet', title: 'Test Napplet' });
+    await adoptNapplet(dir, { name: 'test-napplet', title: "Test's Napplet" });
 
     const pkg = JSON.parse(await readFile(join(dir, 'package.json'), 'utf8'));
     // The generator names the package after its target directory, not the
     // napplet, so adoption has to correct it.
     assert.equal(pkg.name, '@napplelets/test-napplet');
     assert.equal(pkg.dependencies[shimPackage], undefined);
-    assert.equal(pkg.dependencies['@napplet/sdk'], '^0.28.0');
-    assert.equal(pkg.devDependencies['@napplet/conformance-cli'], '^0.2.19');
-    assert.equal(pkg.devDependencies['@napplet/vite-plugin'], '^0.14.1');
+    assert.equal(pkg.dependencies['@napplet/sdk'], '^0.30.0');
+    assert.equal(pkg.devDependencies['@napplet/conformance-cli'], '^0.3.4');
+    assert.equal(pkg.devDependencies['@napplet/vite-plugin'], '^0.16.1');
     assert.equal(pkg.scripts['test:guidance'], undefined);
     assert.equal(pkg.scripts.verify, 'pnpm type-check && pnpm build');
     assert.equal(pkg.scripts['test:conformance'], 'pnpm build && napplet-conformance ./dist');
@@ -85,6 +85,9 @@ test('adopts old boilerplate without app-owned runtime bootstrap', async () => {
     assert.doesNotMatch(viteConfig, /my-napplet/);
     // Only the placeholder moves; the rest of the manifest is left alone.
     assert.match(viteConfig, /requires: \['storage'\]/);
+    // NIP-5D requires a description; adoption supplies one (and the title).
+    assert.match(viteConfig, /title: 'Test\\'s Napplet'/);
+    assert.match(viteConfig, /description: 'A Test\\'s Napplet napplet\.'/);
 
     const readme = await readFile(join(dir, 'README.md'), 'utf8');
     assert.match(readme, /pnpm --filter @napplelets\/test-napplet verify/);

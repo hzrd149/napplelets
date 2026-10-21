@@ -10,8 +10,9 @@ import { installThemeClient } from '@napplelets/theme-xp';
 installThemeClient();
 ```
 
-Add `'theme'` to the `requires` array in your `vite.config.ts` manifest — the
-host derives injected domains from it.
+Declare `'theme'` in your `vite.config.ts` manifest — under `optional` when the
+napplet still works with its built-in palette, or `requires` when following the
+shell theme is the point. Either way, presence-check `window.napplet.theme`.
 
 > This is not the repo default. `@napplelets/theme-dsui` is. Reach for theme-xp
 > when a napplet wants the XP visual language on purpose.

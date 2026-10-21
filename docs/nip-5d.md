@@ -6,10 +6,11 @@ Authoritative living source and upstream discussion:
 
 `https://github.com/nostr-protocol/nips/pull/2303`
 
-Compatibility note: current Kehto/Paja hosts derive the injected domain grant
-from manifest `requires`. Until that runtime has a separate optional-grant path,
-this workspace lists degradable domains there too. Treat that as a current host
-constraint, not as normative optional-capability semantics for NIP-5D.
+Manifest note: current NIP-5D manifests carry one `x` artifact hash, the
+description as `content`, `R` (required) and `O` (optional) domain tags, `z`/`i`
+archetype and intent tags, and an optional PNG/JPEG/WebP `icon`. Legacy
+path/aggregate events need migration (`napplet migrate`). Kehto/Paja reads both
+`R` and `O`; neither is a grant.
 
 ## What To Use This For
 

@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { nip5aManifest } from '@napplet/vite-plugin';
+import { nappletIcon } from '../../scripts/lib/napplet-icon.mjs';
 import type { NappletConfigSchema } from '@napplet/sdk';
 
 const configSchema = {
@@ -71,11 +72,18 @@ export default defineConfig({
     // there is no served origin from which the shell could fetch an external
     // `<script src>`/`<link href>`, so the whole napplet must be one inlined
     // file. `vite-plugin-singlefile` produces that artifact; `nip5aManifest`
-    // then content-addresses it for the NIP-5A manifest.
+    // then hashes it into the NIP-5D manifest's `x` tag.
     viteSingleFile(),
     nip5aManifest({
       nappletType: 'nostr-bubbles',
-      requires: ['identity', 'outbox', 'relay', 'resource', 'config', 'theme', 'common'],
+      title: 'Nostr Bubbles',
+      description:
+        'Live Nostr activity from your contacts or popular relays as bouncing profile-picture bubbles.',
+      // The default contacts stream needs `identity` and `outbox`. `relay` only
+      // backs the opt-in popular-relays mode; the rest are cosmetic.
+      requires: ['identity', 'outbox'],
+      optional: ['relay', 'resource', 'config', 'theme', 'common'],
+      icon: nappletIcon(import.meta.url),
       artifactMode: 'single-file',
       configSchema,
     }),
