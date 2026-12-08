@@ -2,22 +2,6 @@ import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { nip5aManifest } from '@napplet/vite-plugin';
 import { nappletIcon } from '../../scripts/lib/napplet-icon.mjs';
-import type { NappletConfigSchema } from '@napplet/sdk';
-
-const configSchema = {
-  type: 'object',
-  properties: {
-    windowFrame: {
-      type: 'boolean',
-      title: 'Window frame',
-      description:
-        'Draw the Windows XP title bar and border. Turn this off when the shell already frames the napplet.',
-      default: true,
-      'x-napplet-section': 'appearance',
-      'x-napplet-order': 1,
-    },
-  },
-} satisfies NappletConfigSchema;
 
 export default defineConfig({
   plugins: [
@@ -44,7 +28,6 @@ export default defineConfig({
         { slug: 'game', convention: 'napplet:game/open' },
         { slug: 'puzzle', convention: 'napplet:puzzle/open' },
       ],
-      configSchema,
     }),
   ],
   server: {

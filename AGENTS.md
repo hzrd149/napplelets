@@ -195,9 +195,11 @@ and defensively strips retired app-owned shim bootstrap from older templates.
   NIP-5D icons must be PNG, JPEG or WebP (not SVG). Re-export the PNG after
   editing the SVG (e.g. `inkscape icon.svg -w 256 -h 256 -o icon.png`).
 
-- **Config** is declared as a JSON Schema (in `vite.config.ts`'s `configSchema`
-  and/or `config.schema.json`) with `x-napplet-*` annotations; read at runtime
-  via `config.get()` / `config.subscribe()`. Secret fields use
+- **Config** is declared as a JSON Schema with `x-napplet-*` annotations in
+  `src/config-schema.ts` and registered at runtime with
+  `config.registerSchema(configSchema)` before the first `config.get()` /
+  `config.subscribe()`. Manifests carry no config schema (vite-plugin ≥ 0.19
+  ignores `configSchema` and `config.schema.json`). Secret fields use
   `x-napplet-secret: true` and no `default`.
 
 - **TS config:** every package's `tsconfig.json` extends root `tsconfig.base.json`

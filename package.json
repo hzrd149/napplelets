@@ -30,12 +30,12 @@
   },
   "packageManager": "pnpm@11.10.0",
   "devDependencies": {
-    "@kehto/cli": "^0.5.8",
+    "@kehto/cli": "^0.8.5",
     "@napplelets/napplet-cli": "workspace:*",
-    "@napplet/conformance-cli": "^0.3.4",
-    "prettier": "^3.9.10",
-    "prettier-plugin-svelte": "^4.1.1",
-    "turbo": "^2.11.9"
+    "@napplet/conformance-cli": "^0.7.9",
+    "prettier": "^3.10.2",
+    "prettier-plugin-svelte": "^4.2.0",
+    "turbo": "^2.11.14"
   },
   "license": "MIT"
 }

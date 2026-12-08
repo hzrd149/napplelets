@@ -18,33 +18,6 @@ export default defineConfig({
       // payload, so the runtime only launches or focuses this napplet.
       archetypes: [{ slug: 'napplet-catalog', convention: 'napplet:napplet-catalog/open' }],
       artifactMode: 'single-file',
-      configSchema: {
-        type: 'object',
-        properties: {
-          scanWindowDays: {
-            type: 'integer',
-            title: 'Scan window days',
-            description: 'How far back to look for napplet manifests from contacts.',
-            minimum: 1,
-            maximum: 365,
-            default: 30,
-          },
-          contactBatchSize: {
-            type: 'integer',
-            title: 'Contact batch size',
-            description: 'How many contact pubkeys to include in each OUTBOX read batch.',
-            minimum: 25,
-            maximum: 250,
-            default: 100,
-          },
-          includeSelf: {
-            type: 'boolean',
-            title: 'Include my napplets',
-            description: 'Include napplet manifests published by the active identity.',
-            default: true,
-          },
-        },
-      },
     }),
   ],
   server: {

@@ -40,13 +40,16 @@ Do not add browser storage fallbacks without a deliberate privacy review.
 
 ## Config
 
-Prefer manifest-declared config through `@napplet/vite-plugin`.
+NIP-5D manifests carry no config schema, so register it at runtime before the
+first read. Keep the schema in `src/config-schema.ts`; `@napplet/vite-plugin`
+≥ 0.19 ignores a `configSchema` option and `config.schema.json`.
 
 ```ts
-nip5aManifest({
-  nappletType: 'my-napplet',
-  configSchema,
-});
+import { config } from '@napplet/sdk';
+import { configSchema } from './config-schema';
+
+void config.registerSchema(configSchema).catch(() => undefined);
+const sub = config.subscribe((values) => apply(values));
 ```
 
 Use `config.get()` for a one-time snapshot, `config.subscribe()` for live values,

@@ -10,6 +10,7 @@
 import { config, storage } from '@napplet/sdk';
 import { DEFAULT_BLOSSOM_SERVERS, normalizeServers } from './servers.js';
 import { hasMethod } from './nap.js';
+import { configSchema } from '../config-schema.js';
 
 export interface Settings {
   readonly blossomServers: readonly string[];
@@ -69,6 +70,9 @@ export function subscribeSettings(onSettings: (settings: Settings) => void): () 
     return () => undefined;
   }
   try {
+    if (hasMethod('config', 'registerSchema')) {
+      void config.registerSchema(configSchema).catch(() => undefined);
+    }
     const subscription = config.subscribe((values) => onSettings(readSettings(values)));
     return () => subscription.close();
   } catch {

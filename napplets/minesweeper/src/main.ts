@@ -9,6 +9,7 @@ import {
 } from '@napplet/sdk';
 import './styles.css';
 import { DIFFICULTIES, MinesweeperGame, type Difficulty } from './game';
+import { configSchema } from './config-schema';
 import {
   MINESWEEPER_EVENT_KIND,
   captureGameResult,
@@ -518,6 +519,7 @@ ui.publishButton.addEventListener('click', async () => {
 
 if (hasDomain('config')) {
   try {
+    void config.registerSchema(configSchema).catch(() => undefined);
     configSubscription = config.subscribe((values) => {
       ui.window.classList.toggle('xp-frameless', values.windowFrame === false);
     });

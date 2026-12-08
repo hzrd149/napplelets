@@ -31,6 +31,7 @@ import {
 
 import './styles.css';
 import { describeFsError, isCancelled, isConflict } from './lib/fs-errors';
+import { configSchema } from './config-schema';
 import {
   ARCHETYPE,
   CONVENTIONS,
@@ -1553,6 +1554,7 @@ async function boot(): Promise<void> {
   // settings UI arrives on the same subscription.
   if (has('config')) {
     try {
+      void config.registerSchema(configSchema).catch(() => undefined);
       configSubscription = config.subscribe((values) => {
         // A shell that dropped the property, or sent something that is not a
         // boolean, gets the framed default rather than a guess.

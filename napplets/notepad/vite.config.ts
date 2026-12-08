@@ -2,22 +2,6 @@ import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { nip5aManifest } from '@napplet/vite-plugin';
 import { nappletIcon } from '../../scripts/lib/napplet-icon.mjs';
-import type { NappletConfigSchema } from '@napplet/sdk';
-
-const configSchema = {
-  type: 'object',
-  properties: {
-    windowFrame: {
-      type: 'boolean',
-      title: 'Window frame',
-      description:
-        'Draw the Windows XP title bar and border. Turn this off when the shell already frames the napplet.',
-      default: true,
-      'x-napplet-section': 'appearance',
-      'x-napplet-order': 1,
-    },
-  },
-} satisfies NappletConfigSchema;
 
 export default defineConfig({
   plugins: [
@@ -34,7 +18,7 @@ export default defineConfig({
       // The documents themselves live on the filesystem, never in storage.
       //
       // `config` carries settings that belong to whoever placed this napplet
-      // rather than to whoever is typing in it -- see `configSchema` above.
+      // rather than to whoever is typing in it -- see `src/config-schema.ts`.
       // Word wrap deliberately stays out of it: that is a per-document editing
       // decision the typist makes from the Format menu, and it is persisted in
       // storage. `keys` is absent: every action has a menu item, so there is no
@@ -47,13 +31,6 @@ export default defineConfig({
       requires: ['fs'],
       optional: ['storage', 'intent', 'config'],
       icon: nappletIcon(import.meta.url),
-      // Settings owned by whoever placed this napplet, not by the person typing
-      // in it. A shell that already draws its own title bar and frame around
-      // the pane would otherwise show a window inside a window, and only the
-      // shell knows that -- so it is a shell-owned setting rather than a menu
-      // item. Default `true`, because a napplet dropped into a bare pane still
-      // has to look like Notepad.
-      configSchema,
       // The role this napplet fulfils, so a shell can route
       // `intent.open('napplet:text-editor/open', …)` here. `text-editor` rather
       // than the broader `editor`: Notepad refuses anything that is not UTF-8

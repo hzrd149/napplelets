@@ -12,6 +12,7 @@ import {
 } from '@napplet/sdk';
 import './styles.css';
 import { getAvatarShapeMaskUrl } from './lib/avatar-shape';
+import { configSchema } from './config-schema';
 import {
   BUBBLE_SPAWN_RATE_WINDOW,
   DEFAULT_SETTINGS,
@@ -1102,6 +1103,7 @@ async function bootstrap(): Promise<void> {
   setupControls();
   if (isNapDomainPresent('config')) {
     try {
+      void config.registerSchema(configSchema).catch(() => undefined);
       settings = normalizeSettings(await config.get());
       configSubscription = config.subscribe((values) => {
         const next = normalizeSettings(values);

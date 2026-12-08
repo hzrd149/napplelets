@@ -45,6 +45,7 @@ import { ICONS, renderIcons } from './ui/icons-panel';
 import { createOverlay } from './ui/overlay';
 import type { MenuItem } from './ui/overlay';
 import { installTabs } from './ui/tabs';
+import { configSchema } from './config-schema';
 import { renderThemePanel, renderTokenTable } from './ui/theme-panel';
 
 // Domain presence, read once. A missing domain disables its own feature and
@@ -216,6 +217,7 @@ function applyConfig(values: Record<string, unknown>): void {
 }
 
 if (hasConfig) {
+  attempt(() => config.registerSchema(configSchema))?.catch(() => undefined);
   attempt(() => config.get())
     ?.then(applyConfig)
     .catch(() => undefined);

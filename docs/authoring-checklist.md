@@ -27,8 +27,8 @@ Use this checklist before shipping meaningful changes to a napplet.
 
 ## Config
 
-- [ ] User-editable settings are represented in `config.schema.json` or the
-      `configSchema` object in `vite.config.ts`.
+- [ ] User-editable settings are declared in `src/config-schema.ts` and
+      registered with `config.registerSchema()` before the first config read.
 - [ ] Secret fields use `x-napplet-secret: true` and have no `default`.
 - [ ] Schema sections use stable `x-napplet-section` names.
 

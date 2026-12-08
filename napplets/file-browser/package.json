@@ -15,17 +15,17 @@
   },
   "dependencies": {
     "@napplelets/theme-dsui": "workspace:*",
-    "@napplet/sdk": "^0.30.0",
-    "lucide": "^1.59.0"
+    "@napplet/sdk": "^0.39.1",
+    "lucide": "^1.88.0"
   },
   "devDependencies": {
-    "@napplet/conformance-cli": "^0.3.4",
-    "@napplet/vite-plugin": "^0.16.1",
-    "@tailwindcss/vite": "^4.3.3",
+    "@napplet/conformance-cli": "^0.7.9",
+    "@napplet/vite-plugin": "^0.19.0",
+    "@tailwindcss/vite": "^4.3.5",
     "typescript": "^7.0.2",
-    "vite": "^8.3.4",
+    "vite": "^8.4.1",
     "vite-plugin-singlefile": "^2.3.4",
-    "vitest": "^5.0.5"
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@11.10.0",
   "license": "MIT"

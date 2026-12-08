@@ -14,6 +14,7 @@ import {
   upsertNewest,
   type NappletManifestSummary,
 } from './lib/manifest';
+import { configSchema } from './config-schema';
 import './styles.css';
 
 interface FeedSettings {
@@ -57,6 +58,7 @@ async function boot(): Promise<void> {
 async function loadSettings(): Promise<FeedSettings> {
   if (!isNapDomainPresent('config')) return { ...DEFAULT_SETTINGS };
   try {
+    void config.registerSchema(configSchema).catch(() => undefined);
     const values = await config.get();
     return normalizeSettings(values as Record<string, unknown>);
   } catch {
