@@ -10,13 +10,13 @@ importers:
     devDependencies:
       '@kehto/cli':
         specifier: ^0.8.5
-        version: 0.8.5(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))
+        version: 0.8.5(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))
       '@napplelets/napplet-cli':
         specifier: workspace:*
         version: link:tools/napplet-cli
       '@napplet/conformance-cli':
         specifier: ^0.7.9
-        version: 0.7.9(@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)))(typescript@7.0.2)
+        version: 0.7.9(@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)))(nostr-wasm@0.1.0)(typescript@7.0.2)
       prettier:
         specifier: ^3.10.2
         version: 3.10.2
@@ -27,11 +27,27 @@ importers:
         specifier: ^2.11.14
         version: 2.11.14
 
+  lib/event-kit:
+    dependencies:
+      nostr-tools:
+        specifier: 2.26.1
+        version: 2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)
+    devDependencies:
+      jsdom:
+        specifier: ^31.0.1
+        version: 31.0.1(@noble/hashes@2.5.0)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
   lib/theme-dsui:
     dependencies:
       '@napplet/sdk':
         specifier: ^0.39.1
-        version: 0.39.1(typescript@7.0.2)
+        version: 0.39.1(nostr-wasm@0.1.0)(typescript@7.0.2)
       daisyui:
         specifier: ^5.8.3
         version: 5.8.3
@@ -53,7 +69,7 @@ importers:
     dependencies:
       '@napplet/sdk':
         specifier: ^0.39.1
-        version: 0.39.1(typescript@7.0.2)
+        version: 0.39.1(nostr-wasm@0.1.0)(typescript@7.0.2)
       '@unocss/reset':
         specifier: ^66.14.0
         version: 66.14.0
@@ -72,7 +88,7 @@ importers:
     dependencies:
       '@napplet/sdk':
         specifier: ^0.39.1
-        version: 0.39.1(typescript@7.0.2)
+        version: 0.39.1(nostr-wasm@0.1.0)(typescript@7.0.2)
     devDependencies:
       jsdom:
         specifier: ^31.0.1
@@ -102,6 +118,49 @@ importers:
         specifier: 0.2.6
         version: 0.2.6
 
+  napplets/event-builder:
+    dependencies:
+      '@napplelets/event-kit':
+        specifier: workspace:*
+        version: link:../../lib/event-kit
+      '@napplelets/theme-dsui':
+        specifier: workspace:*
+        version: link:../../lib/theme-dsui
+      '@napplet/sdk':
+        specifier: ^0.39.1
+        version: 0.39.1(nostr-wasm@0.1.0)(typescript@7.0.2)
+      svelte:
+        specifier: ^5.60.2
+        version: 5.60.2
+    devDependencies:
+      '@napplet/conformance-cli':
+        specifier: ^0.7.9
+        version: 0.7.9(@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)))(nostr-wasm@0.1.0)(typescript@7.0.2)
+      '@napplet/vite-plugin':
+        specifier: ^0.19.0
+        version: 0.19.0(nostr-wasm@0.1.0)(typescript@7.0.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      '@sveltejs/vite-plugin-svelte':
+        specifier: ^7.3.3
+        version: 7.3.3(svelte@5.60.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      '@tailwindcss/vite':
+        specifier: ^4.3.5
+        version: 4.3.5(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      jsdom:
+        specifier: ^31.0.1
+        version: 31.0.1(@noble/hashes@2.5.0)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite:
+        specifier: ^8.4.1
+        version: 8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
+      vite-plugin-singlefile:
+        specifier: ^2.3.4
+        version: 2.3.4(rollup@4.62.3)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(jsdom@31.0.1(@noble/hashes@2.5.0))(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
   napplets/file-browser:
     dependencies:
       '@napplelets/theme-dsui':
@@ -109,17 +168,17 @@ importers:
         version: link:../../lib/theme-dsui
       '@napplet/sdk':
         specifier: ^0.39.1
-        version: 0.39.1(typescript@7.0.2)
+        version: 0.39.1(nostr-wasm@0.1.0)(typescript@7.0.2)
       lucide:
         specifier: ^1.88.0
         version: 1.88.0
     devDependencies:
       '@napplet/conformance-cli':
         specifier: ^0.7.9
-        version: 0.7.9(@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)))(typescript@7.0.2)
+        version: 0.7.9(@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)))(nostr-wasm@0.1.0)(typescript@7.0.2)
       '@napplet/vite-plugin':
         specifier: ^0.19.0
-        version: 0.19.0(typescript@7.0.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 0.19.0(nostr-wasm@0.1.0)(typescript@7.0.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -143,7 +202,7 @@ importers:
         version: link:../../lib/theme-hypr
       '@napplet/sdk':
         specifier: ^0.39.1
-        version: 0.39.1(typescript@7.0.2)
+        version: 0.39.1(nostr-wasm@0.1.0)(typescript@7.0.2)
       applesauce-common:
         specifier: ^7.1.2
         version: 7.1.2(nostr-wasm@0.1.0)(typescript@7.0.2)
@@ -159,7 +218,7 @@ importers:
     devDependencies:
       '@napplet/vite-plugin':
         specifier: ^0.19.0
-        version: 0.19.0(typescript@7.0.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 0.19.0(nostr-wasm@0.1.0)(typescript@7.0.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       '@sveltejs/vite-plugin-svelte':
         specifier: ^7.3.3
         version: 7.3.3(svelte@5.60.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -192,7 +251,7 @@ importers:
         version: link:../../lib/theme-dsui
       '@napplet/sdk':
         specifier: ^0.39.1
-        version: 0.39.1(typescript@7.0.2)
+        version: 0.39.1(nostr-wasm@0.1.0)(typescript@7.0.2)
       '@noble/ciphers':
         specifier: ^2.4.0
         version: 2.4.0
@@ -205,10 +264,10 @@ importers:
     devDependencies:
       '@napplet/conformance-cli':
         specifier: ^0.7.9
-        version: 0.7.9(@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)))(typescript@7.0.2)
+        version: 0.7.9(@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)))(nostr-wasm@0.1.0)(typescript@7.0.2)
       '@napplet/vite-plugin':
         specifier: ^0.19.0
-        version: 0.19.0(typescript@7.0.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 0.19.0(nostr-wasm@0.1.0)(typescript@7.0.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       '@sveltejs/vite-plugin-svelte':
         specifier: ^7.3.3
         version: 7.3.3(svelte@5.60.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -238,14 +297,14 @@ importers:
         version: link:../../lib/theme-xp
       '@napplet/sdk':
         specifier: ^0.39.1
-        version: 0.39.1(typescript@7.0.2)
+        version: 0.39.1(nostr-wasm@0.1.0)(typescript@7.0.2)
     devDependencies:
       '@napplet/conformance-cli':
         specifier: ^0.7.9
-        version: 0.7.9(@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)))(typescript@7.0.2)
+        version: 0.7.9(@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)))(nostr-wasm@0.1.0)(typescript@7.0.2)
       '@napplet/vite-plugin':
         specifier: ^0.19.0
-        version: 0.19.0(typescript@7.0.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 0.19.0(nostr-wasm@0.1.0)(typescript@7.0.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -266,17 +325,17 @@ importers:
         version: link:../../lib/theme-dsui
       '@napplet/sdk':
         specifier: ^0.39.1
-        version: 0.39.1(typescript@7.0.2)
+        version: 0.39.1(nostr-wasm@0.1.0)(typescript@7.0.2)
       nostr-tools:
         specifier: ^2.26.1
         version: 2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)
     devDependencies:
       '@napplet/conformance-cli':
         specifier: ^0.7.9
-        version: 0.7.9(@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)))(typescript@7.0.2)
+        version: 0.7.9(@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)))(nostr-wasm@0.1.0)(typescript@7.0.2)
       '@napplet/vite-plugin':
         specifier: ^0.19.0
-        version: 0.19.0(typescript@7.0.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 0.19.0(nostr-wasm@0.1.0)(typescript@7.0.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       jsdom:
         specifier: ^31.0.1
         version: 31.0.1(@noble/hashes@2.5.0)
@@ -300,14 +359,14 @@ importers:
         version: link:../../lib/theme-hypr
       '@napplet/sdk':
         specifier: ^0.39.1
-        version: 0.39.1(typescript@7.0.2)
+        version: 0.39.1(nostr-wasm@0.1.0)(typescript@7.0.2)
     devDependencies:
       '@napplet/conformance-cli':
         specifier: ^0.7.9
-        version: 0.7.9(@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)))(typescript@7.0.2)
+        version: 0.7.9(@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)))(nostr-wasm@0.1.0)(typescript@7.0.2)
       '@napplet/vite-plugin':
         specifier: ^0.19.0
-        version: 0.19.0(typescript@7.0.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 0.19.0(nostr-wasm@0.1.0)(typescript@7.0.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -328,14 +387,14 @@ importers:
         version: link:../../lib/theme-xp
       '@napplet/sdk':
         specifier: ^0.39.1
-        version: 0.39.1(typescript@7.0.2)
+        version: 0.39.1(nostr-wasm@0.1.0)(typescript@7.0.2)
     devDependencies:
       '@napplet/conformance-cli':
         specifier: ^0.7.9
-        version: 0.7.9(@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)))(typescript@7.0.2)
+        version: 0.7.9(@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)))(nostr-wasm@0.1.0)(typescript@7.0.2)
       '@napplet/vite-plugin':
         specifier: ^0.19.0
-        version: 0.19.0(typescript@7.0.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 0.19.0(nostr-wasm@0.1.0)(typescript@7.0.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       jsdom:
         specifier: ^31.0.1
         version: 31.0.1(@noble/hashes@2.5.0)
@@ -360,10 +419,10 @@ importers:
     devDependencies:
       '@napplet/conformance-cli':
         specifier: ^0.7.9
-        version: 0.7.9(@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)))(typescript@7.0.2)
+        version: 0.7.9(@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)))(nostr-wasm@0.1.0)(typescript@7.0.2)
       '@napplet/vite-plugin':
         specifier: ^0.19.0
-        version: 0.19.0(typescript@7.0.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 0.19.0(nostr-wasm@0.1.0)(typescript@7.0.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       '@types/three':
         specifier: ^0.187.0
         version: 0.187.0
@@ -387,14 +446,14 @@ importers:
         version: link:../../lib/theme-xp
       '@napplet/sdk':
         specifier: ^0.39.1
-        version: 0.39.1(typescript@7.0.2)
+        version: 0.39.1(nostr-wasm@0.1.0)(typescript@7.0.2)
     devDependencies:
       '@napplet/conformance-cli':
         specifier: ^0.7.9
-        version: 0.7.9(@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)))(typescript@7.0.2)
+        version: 0.7.9(@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)))(nostr-wasm@0.1.0)(typescript@7.0.2)
       '@napplet/vite-plugin':
         specifier: ^0.19.0
-        version: 0.19.0(typescript@7.0.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 0.19.0(nostr-wasm@0.1.0)(typescript@7.0.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       jsdom:
         specifier: ^31.0.1
         version: 31.0.1(@noble/hashes@2.5.0)
@@ -415,7 +474,7 @@ importers:
     dependencies:
       '@napplet/cli':
         specifier: jsr:^0.16.0
-        version: '@jsr/napplet__cli@0.16.0(@capacitor/core@7.6.8)(typescript@7.0.2)'
+        version: '@jsr/napplet__cli@0.16.0(@capacitor/core@7.6.8)(nostr-wasm@0.1.0)(typescript@7.0.2)'
 
 packages:
 
@@ -2236,9 +2295,6 @@ packages:
     resolution: {integrity: sha512-BcDSDW+SIGWVOns1Zm6Yg91q9AEj7eaID0QDY9oIqJD1A8dscNwMcl9Sms2DeuWCNov1X0/oXanHGYQBSLwZsg==}
     engines: {node: ^22.14.0 || >=24.0.0}
 
-  tslib@2.8.1:
-    resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
-
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
 
@@ -2435,7 +2491,7 @@ snapshots:
 
   '@capacitor/core@7.6.8':
     dependencies:
-      tslib: 2.8.1
+      tslib: 2.9.1
     optional: true
 
   '@dimforge/rapier3d-compat@0.12.0': {}
@@ -2551,7 +2607,7 @@ snapshots:
 
   '@jsr/libs__qrcode@3.1.0': {}
 
-  '@jsr/napplet__cli@0.16.0(@capacitor/core@7.6.8)(typescript@7.0.2)':
+  '@jsr/napplet__cli@0.16.0(@capacitor/core@7.6.8)(nostr-wasm@0.1.0)(typescript@7.0.2)':
     dependencies:
       '@jsr/libs__qrcode': 3.1.0
       '@jsr/std__encoding': 1.0.11
@@ -2562,12 +2618,13 @@ snapshots:
       applesauce-relay: 5.2.0(typescript@7.0.2)
       applesauce-signers: 5.2.0(@capacitor/core@7.6.8)(typescript@7.0.2)
       fflate: 0.8.3
-      nostr-tools: 2.25.2(typescript@7.0.2)
+      nostr-tools: 2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)
       parse5: 7.3.0
       rxjs: 7.8.2
       yaml: 2.9.1
     transitivePeerDependencies:
       - '@capacitor/core'
+      - nostr-wasm
       - supports-color
       - typescript
 
@@ -2587,27 +2644,27 @@ snapshots:
     dependencies:
       '@jsr/std__bytes': 1.0.6
 
-  '@kehto/acl@0.20.8(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))':
+  '@kehto/acl@0.20.8(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))':
     dependencies:
       '@napplet/core': 0.46.0
-      '@napplet/nap': 0.45.1(typescript@7.0.2)
+      '@napplet/nap': 0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2)
 
-  '@kehto/cli@0.8.5(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))':
+  '@kehto/cli@0.8.5(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))':
     dependencies:
-      '@kehto/conformance': 0.2.1(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))
-      '@kehto/paja': 0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))
+      '@kehto/conformance': 0.2.1(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))
+      '@kehto/paja': 0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))
       '@napplet/core': 0.46.0
-      '@napplet/nap': 0.45.1(typescript@7.0.2)
+      '@napplet/nap': 0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2)
       nostr-tools: 2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)
 
-  '@kehto/conformance@0.2.1(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))':
+  '@kehto/conformance@0.2.1(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))':
     dependencies:
       '@kehto/nip': 0.8.1(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))
-      '@kehto/runtime': 0.32.0(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))
-      '@kehto/services': 0.36.1(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))
-      '@kehto/shell': 0.37.0(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))
+      '@kehto/runtime': 0.32.0(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))
+      '@kehto/services': 0.36.1(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))
+      '@kehto/shell': 0.37.0(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))
       '@napplet/core': 0.46.0
-      '@napplet/nap': 0.45.1(typescript@7.0.2)
+      '@napplet/nap': 0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2)
       nostr-tools: 2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)
 
   '@kehto/firewall@0.11.1(@napplet/core@0.46.0)':
@@ -2616,64 +2673,65 @@ snapshots:
 
   '@kehto/nip@0.8.1(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))':
     dependencies:
-      '@noble/hashes': 2.4.0
+      '@noble/hashes': 2.5.0
       nostr-tools: 2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)
 
-  '@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))':
+  '@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))':
     dependencies:
-      '@kehto/acl': 0.20.8(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))
+      '@kehto/acl': 0.20.8(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))
       '@kehto/firewall': 0.11.1(@napplet/core@0.46.0)
       '@kehto/nip': 0.8.1(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))
       '@kehto/rate-limit': 0.2.0
-      '@kehto/runtime': 0.32.0(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))
-      '@kehto/services': 0.36.1(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))
-      '@kehto/shell': 0.37.0(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))
+      '@kehto/runtime': 0.32.0(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))
+      '@kehto/services': 0.36.1(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))
+      '@kehto/shell': 0.37.0(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))
       '@kehto/wm': 0.0.2
       '@napplet/core': 0.46.0
-      '@napplet/nap': 0.45.1(typescript@7.0.2)
+      '@napplet/nap': 0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2)
       nostr-tools: 2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)
 
   '@kehto/rate-limit@0.2.0': {}
 
-  '@kehto/runtime@0.32.0(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))':
+  '@kehto/runtime@0.32.0(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))':
     dependencies:
-      '@kehto/acl': 0.20.8(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))
+      '@kehto/acl': 0.20.8(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))
       '@kehto/firewall': 0.11.1(@napplet/core@0.46.0)
       '@napplet/core': 0.46.0
-      '@napplet/nap': 0.45.1(typescript@7.0.2)
+      '@napplet/nap': 0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2)
       '@noble/curves': 2.4.0
-      '@noble/hashes': 2.4.0
+      '@noble/hashes': 2.5.0
 
-  '@kehto/services@0.36.1(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))':
+  '@kehto/services@0.36.1(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))':
     dependencies:
-      '@kehto/runtime': 0.32.0(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))
+      '@kehto/runtime': 0.32.0(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))
       '@napplet/core': 0.46.0
-      '@napplet/nap': 0.45.1(typescript@7.0.2)
+      '@napplet/nap': 0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2)
     optionalDependencies:
       nostr-tools: 2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)
 
-  '@kehto/shell@0.37.0(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))':
+  '@kehto/shell@0.37.0(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))':
     dependencies:
-      '@kehto/acl': 0.20.8(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))
-      '@kehto/runtime': 0.32.0(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))
+      '@kehto/acl': 0.20.8(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))
+      '@kehto/runtime': 0.32.0(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))
       '@napplet/core': 0.46.0
-      '@napplet/nap': 0.45.1(typescript@7.0.2)
+      '@napplet/nap': 0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2)
       nostr-tools: 2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)
 
   '@kehto/wm@0.0.2': {}
 
-  '@napplet/conformance-cli@0.7.9(@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)))(typescript@7.0.2)':
+  '@napplet/conformance-cli@0.7.9(@kehto/paja@0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)))(nostr-wasm@0.1.0)(typescript@7.0.2)':
     dependencies:
       '@napplet/conformance': 0.32.1
       '@napplet/core': 0.46.0
-      '@napplet/nap': 0.45.1(typescript@7.0.2)
-      '@napplet/shim': 0.43.1(typescript@7.0.2)
+      '@napplet/nap': 0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2)
+      '@napplet/shim': 0.43.1(nostr-wasm@0.1.0)(typescript@7.0.2)
       nostr-tools: 2.25.2(typescript@7.0.2)
       playwright: 1.65.2
     optionalDependencies:
-      '@kehto/paja': 0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))
+      '@kehto/paja': 0.41.2(@napplet/core@0.46.0)(@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2))(nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2))
     transitivePeerDependencies:
       - json-schema-to-ts
+      - nostr-wasm
       - typescript
 
   '@napplet/conformance@0.32.1':
@@ -2682,35 +2740,39 @@ snapshots:
 
   '@napplet/core@0.46.0': {}
 
-  '@napplet/nap@0.45.1(typescript@7.0.2)':
+  '@napplet/nap@0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2)':
     dependencies:
       '@napplet/core': 0.46.0
-      nostr-tools: 2.25.2(typescript@7.0.2)
+      nostr-tools: 2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)
     transitivePeerDependencies:
+      - nostr-wasm
       - typescript
 
-  '@napplet/sdk@0.39.1(typescript@7.0.2)':
+  '@napplet/sdk@0.39.1(nostr-wasm@0.1.0)(typescript@7.0.2)':
     dependencies:
       '@napplet/core': 0.46.0
-      '@napplet/nap': 0.45.1(typescript@7.0.2)
-    transitivePeerDependencies:
-      - json-schema-to-ts
-      - typescript
-
-  '@napplet/shim@0.43.1(typescript@7.0.2)':
-    dependencies:
-      '@napplet/core': 0.46.0
-      '@napplet/nap': 0.45.1(typescript@7.0.2)
+      '@napplet/nap': 0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2)
     transitivePeerDependencies:
       - json-schema-to-ts
+      - nostr-wasm
       - typescript
 
-  '@napplet/vite-plugin@0.19.0(typescript@7.0.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
+  '@napplet/shim@0.43.1(nostr-wasm@0.1.0)(typescript@7.0.2)':
     dependencies:
-      nostr-tools: 2.25.2(typescript@7.0.2)
+      '@napplet/core': 0.46.0
+      '@napplet/nap': 0.45.1(nostr-wasm@0.1.0)(typescript@7.0.2)
+    transitivePeerDependencies:
+      - json-schema-to-ts
+      - nostr-wasm
+      - typescript
+
+  '@napplet/vite-plugin@0.19.0(nostr-wasm@0.1.0)(typescript@7.0.2)(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
+    dependencies:
+      nostr-tools: 2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)
       parse5: 7.3.0
       vite: 8.4.1(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
     transitivePeerDependencies:
+      - nostr-wasm
       - typescript
 
   '@noble/ciphers@0.5.3': {}
@@ -3083,7 +3145,8 @@ snapshots:
 
   '@types/estree@1.0.11': {}
 
-  '@types/estree@1.0.9': {}
+  '@types/estree@1.0.9':
+    optional: true
 
   '@types/stats.js@0.17.4': {}
 
@@ -3631,7 +3694,7 @@ snapshots:
 
   is-reference@3.0.3:
     dependencies:
-      '@types/estree': 1.0.9
+      '@types/estree': 1.0.11
 
   jiti@2.7.0: {}
 
@@ -3990,7 +4053,7 @@ snapshots:
       '@jridgewell/remapping': 2.3.5
       '@jridgewell/sourcemap-codec': 1.6.0
       '@sveltejs/acorn-typescript': 1.0.13(acorn@8.18.0)
-      '@types/estree': 1.0.9
+      '@types/estree': 1.0.11
       acorn: 8.18.0
       aria-query: 5.3.1
       axobject-query: 4.1.0
@@ -4035,9 +4098,6 @@ snapshots:
   tr46@7.0.0:
     dependencies:
       punycode: 2.3.1
-
-  tslib@2.8.1:
-    optional: true
 
   tslib@2.9.1: {}
 
