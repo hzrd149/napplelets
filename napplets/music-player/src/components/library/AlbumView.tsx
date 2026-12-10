@@ -15,7 +15,9 @@ import { clock } from '../../queue';
 import { Art } from '../Art';
 import { Icon } from '../Icon';
 import { IconButton } from '../IconButton';
+import { ShareButton } from '../ShareButton';
 import { StarButton } from '../StarButton';
+import { artistTarget, targetFromEvent } from '../../share/target';
 import { TrackRow } from '../TrackRow';
 import { ArtistDetailsView } from './ArtistDetailsView';
 
@@ -60,6 +62,12 @@ export function AlbumView({ album }: { album: CatalogEvent }) {
               label="Favorite artist"
               item={artistFavorite(album)}
             />
+            <ShareButton
+              id="share-artist"
+              class="share mini"
+              label="Copy artist link"
+              target={artistTarget(album.pubkey)}
+            />
           </span>
         </div>
         <StarButton
@@ -67,6 +75,12 @@ export function AlbumView({ album }: { album: CatalogEvent }) {
           class="icon star"
           label="Favorite album"
           item={albumFavorite(album)}
+        />
+        <ShareButton
+          id="share-album"
+          class="icon share"
+          label="Copy album link"
+          target={targetFromEvent(album)}
         />
       </div>
       <div class="bar actions">
@@ -125,6 +139,7 @@ export function AlbumView({ album }: { album: CatalogEvent }) {
               tools={
                 <>
                   <StarButton label="Favorite song" item={track ? trackFavorite(track) : null} />
+                  <ShareButton label="Copy song link" target={track ? targetFromEvent(track) : null} />
                   <IconButton
                     icon="add"
                     label="Add to playlist"

@@ -7,7 +7,9 @@ import { useNav } from '../../nav';
 import { clock } from '../../queue';
 import { Icon } from '../Icon';
 import { IconButton } from '../IconButton';
+import { ShareButton } from '../ShareButton';
 import { StarButton } from '../StarButton';
+import { artistTarget, targetFromEvent } from '../../share/target';
 import { TrackRow } from '../TrackRow';
 
 const TYPES: [FavoriteType | 'all', string][] = [
@@ -84,6 +86,7 @@ export function FavoritesView() {
                       onClick={() => engine.enqueue([event])}
                     />
                     <StarButton label="Favorite song" item={item} />
+                    <ShareButton label="Copy song link" target={targetFromEvent(event)} />
                   </>
                 }
               />
@@ -98,7 +101,12 @@ export function FavoritesView() {
                 sub={tag(item.event, 'artist')}
                 hint="Open album"
                 onOpen={() => nav.openFavoriteAlbum(item.event, item.id)}
-                tools={<StarButton label="Favorite album" item={item} />}
+                tools={
+                  <>
+                    <StarButton label="Favorite album" item={item} />
+                    <ShareButton label="Copy album link" target={targetFromEvent(item.event)} />
+                  </>
+                }
               />
             );
           return (
@@ -109,7 +117,12 @@ export function FavoritesView() {
               sub="Artist"
               hint="Show releases"
               onOpen={() => nav.showArtist(item.id, item.name)}
-              tools={<StarButton label="Favorite artist" item={item} />}
+              tools={
+                <>
+                  <StarButton label="Favorite artist" item={item} />
+                  <ShareButton label="Copy artist link" target={artistTarget(item.id)} />
+                </>
+              }
             />
           );
         })}

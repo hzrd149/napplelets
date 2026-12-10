@@ -5,7 +5,9 @@ import { trackFavorite } from '../../favorites';
 import { useStore } from '../../hooks/useStore';
 import { clock } from '../../queue';
 import { IconButton } from '../IconButton';
+import { ShareButton } from '../ShareButton';
 import { StarButton } from '../StarButton';
+import { targetFromEvent } from '../../share/target';
 import { TrackRow } from '../TrackRow';
 
 /** The playlist: filter, play, star, reorder (buttons or drag), remove and clear. */
@@ -71,6 +73,7 @@ export function PlaylistPanel() {
         tools={
           <>
             <StarButton label="Favorite song" item={trackFavorite(event)} />
+            <ShareButton label="Copy song link" target={targetFromEvent(event)} />
             <IconButton icon="up" label="Move up" onClick={() => engine.move(i, i - 1)} />
             <IconButton icon="down" label="Move down" onClick={() => engine.move(i, i + 1)} />
             <IconButton icon="x" label="Remove" onClick={() => engine.remove(i)} />

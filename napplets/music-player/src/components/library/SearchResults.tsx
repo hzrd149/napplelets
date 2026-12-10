@@ -6,7 +6,9 @@ import { clock } from '../../queue';
 import type { SearchGroups } from '../../search';
 import { Icon } from '../Icon';
 import { IconButton } from '../IconButton';
+import { ShareButton } from '../ShareButton';
 import { StarButton } from '../StarButton';
+import { artistTarget, targetFromEvent } from '../../share/target';
 import { TrackRow } from '../TrackRow';
 
 /** Verified NIP-50 hits grouped into artists, albums and songs. */
@@ -33,7 +35,12 @@ export function SearchResults({ groups }: { groups: SearchGroups }) {
             search.dismiss();
             nav.showArtist(a.pubkey, a.name);
           }}
-          tools={<StarButton label="Favorite artist" item={artistFavorite(a.event)} />}
+          tools={
+            <>
+              <StarButton label="Favorite artist" item={artistFavorite(a.event)} />
+              <ShareButton label="Copy artist link" target={artistTarget(a.pubkey)} />
+            </>
+          }
         />
       ))}
       {group('Albums', groups.albums.length)}
@@ -45,7 +52,12 @@ export function SearchResults({ groups }: { groups: SearchGroups }) {
           sub={tag(e, 'artist')}
           hint="Open album"
           onOpen={() => nav.openAlbum(e)}
-          tools={<StarButton label="Favorite album" item={albumFavorite(e)} />}
+          tools={
+            <>
+              <StarButton label="Favorite album" item={albumFavorite(e)} />
+              <ShareButton label="Copy album link" target={targetFromEvent(e)} />
+            </>
+          }
         />
       ))}
       {group('Songs', groups.tracks.length)}
@@ -70,6 +82,7 @@ export function SearchResults({ groups }: { groups: SearchGroups }) {
                   onClick={() => engine.enqueue([e])}
                 />
                 <StarButton label="Favorite song" item={trackFavorite(e)} />
+                <ShareButton label="Copy song link" target={targetFromEvent(e)} />
               </>
             }
           />

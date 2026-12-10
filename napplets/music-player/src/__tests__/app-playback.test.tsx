@@ -53,8 +53,8 @@ beforeEach(() => {
 });
 async function openAlbum(media: boolean) {
   renderApp({ outbox: {}, ...(media ? { media: {} } : {}) });
-  await waitFor(() => expect($$('#releases button')).toHaveLength(1));
-  fireEvent.click($('#releases button'));
+  await waitFor(() => expect($$('#releases .release')).toHaveLength(1));
+  fireEvent.click($('#releases .release'));
   await waitFor(() => expect($$('#tracks li')).toHaveLength(2));
 }
 

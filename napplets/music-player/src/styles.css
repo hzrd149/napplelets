@@ -790,7 +790,8 @@ input[type='range']::-moz-range-thumb {
 
 .album-head {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  /* back, art, title, then the favorite and share buttons side by side */
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 8px;
   padding: 6px;
@@ -840,6 +841,59 @@ input[type='range']::-moz-range-thumb {
   width: 12px;
   height: 12px;
 }
+/* ------------------------------------------------------------- share */
+.share.mini {
+  width: auto;
+  min-height: 0;
+  padding: 0 3px;
+  border-color: transparent;
+  background: transparent;
+  vertical-align: middle;
+}
+.share.mini svg {
+  width: 12px;
+  height: 12px;
+}
+.release-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.release-card > .release {
+  flex: 1 1 auto;
+}
+.card-share {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  min-height: 24px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.release-card:hover .card-share,
+.release-card:focus-within .card-share {
+  opacity: 1;
+}
+@media (hover: none) {
+  .card-share {
+    opacity: 1;
+  }
+}
+.share-field input {
+  width: 100%;
+  min-height: 30px;
+  padding: 0 8px;
+  font: 12px var(--mono);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--glass);
+}
+.share-hint {
+  color: var(--dim);
+  font-size: 11px;
+}
+
 .artist-line {
   display: flex;
   align-items: center;

@@ -57,8 +57,8 @@ beforeEach(() => {
 });
 async function openAlbum(domains: Record<string, object>) {
   renderApp({ outbox: {}, media: {}, ...domains });
-  await waitFor(() => expect($$('#releases button')).toHaveLength(1));
-  fireEvent.click($('#releases button'));
+  await waitFor(() => expect($$('#releases .release')).toHaveLength(1));
+  fireEvent.click($('#releases .release'));
   await waitFor(() => expect($$('#tracks li')).toHaveLength(1));
 }
 const favoriteWrites = () => set.mock.calls.filter(([key]) => key === 'favorites');

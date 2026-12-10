@@ -7,17 +7,22 @@ import { useNav } from '../../nav';
 import { matches, parseTerms } from '../../search';
 import { Art } from '../Art';
 import { SearchResults } from './SearchResults';
+import { ShareButton } from '../ShareButton';
+import { targetFromEvent } from '../../share/target';
 
 function ReleaseCard({ release }: { release: CatalogEvent }) {
   const nav = useNav();
   return (
-    <button class="release" onClick={() => nav.openAlbum(release)}>
-      <Art url={artwork(release)} lazy />
-      <span class="meta">
-        <span class="title">{titleOf(release)}</span>
-        <span class="sub">{tag(release, 'artist')}</span>
-      </span>
-    </button>
+    <div class="release-card">
+      <button class="release" onClick={() => nav.openAlbum(release)}>
+        <Art url={artwork(release)} lazy />
+        <span class="meta">
+          <span class="title">{titleOf(release)}</span>
+          <span class="sub">{tag(release, 'artist')}</span>
+        </span>
+      </button>
+      <ShareButton class="icon share card-share" label="Copy album link" target={targetFromEvent(release)} />
+    </div>
   );
 }
 

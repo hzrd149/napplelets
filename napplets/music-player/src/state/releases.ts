@@ -106,6 +106,13 @@ export function createReleases(query: OutboxQuery, hasOutbox: boolean) {
     canLoadMore: () => hasOutbox && !store.get().more.hidden,
     /** Any catalog query against the current source. */
     query: (filters: Filter[]) => query(filters, options),
+    /** Query explicit relays (deep-link hints) with the current timeout. */
+    queryRelays: (filters: Filter[], relays: string[]) =>
+      query(filters, { relays: [...relays], timeoutMs: options.timeoutMs }),
+    /** Merge releases found elsewhere (a resolved deep link) into the catalog. */
+    add(events: CatalogEvent[]) {
+      merge(events);
+    },
     /** Point queries at a source without restarting (first load). */
     apply(settings: CatalogSettings) {
       delete options.relays;

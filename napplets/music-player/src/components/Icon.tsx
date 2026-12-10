@@ -15,7 +15,8 @@ export type IconName =
   | 'back'
   | 'star'
   | 'person'
-  | 'disc';
+  | 'disc'
+  | 'share';
 
 /** A symbol from the sprite in index.html. */
 export function Icon({ name, hidden = true }: { name: IconName; hidden?: boolean }) {

@@ -7,7 +7,9 @@ import { clock } from '../../queue';
 import { can, STATUS_LABEL } from '../../state/player';
 import { VIS_MODES } from '../../visualizer';
 import { Art } from '../Art';
+import { ShareButton } from '../ShareButton';
 import { StarButton } from '../StarButton';
+import { targetFromEvent } from '../../share/target';
 import { Marquee } from './Marquee';
 import { Transport } from './Transport';
 import { Visualizer } from './Visualizer';
@@ -119,6 +121,12 @@ export function Deck({ onPlay, onEject }: { onPlay: () => void; onEject: () => v
               class="star mini"
               label="Favorite current track"
               item={event ? trackFavorite(event) : null}
+            />
+            <ShareButton
+              id="share-current"
+              class="share mini"
+              label="Copy current track link"
+              target={event ? targetFromEvent(event) : null}
             />
           </div>
         </div>

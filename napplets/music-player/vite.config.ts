@@ -21,9 +21,13 @@ export default defineConfig({
       title: 'Music Player',
       description: 'Futuristic deck-style music player for Wavlake releases with playlist, shuffle, repeat and visualizer.',
       requires: ['outbox'],
-      optional: ['theme', 'media', 'resource', 'common', 'storage', 'config'],
+      optional: ['theme', 'media', 'resource', 'common', 'storage', 'config', 'intent'],
       icon: nappletIcon(import.meta.url),
-      archetypes: [{ slug: 'music-player', convention: 'napplet:music-player/open' }],
+      // Deep links (README "Intents"): show or play an album, track or artist.
+      archetypes: [
+        { slug: 'music-player', convention: 'napplet:music-player/open', params: ['address', 'pubkey', 'relays'] },
+        { slug: 'music-player', convention: 'napplet:music-player/play', params: ['address', 'pubkey', 'relays'] },
+      ],
       artifactMode: 'single-file',
     }),
   ],

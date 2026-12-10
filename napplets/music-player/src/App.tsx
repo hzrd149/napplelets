@@ -4,6 +4,7 @@ import { Deck } from './components/deck/Deck';
 import { LibraryPanel } from './components/library/LibraryPanel';
 import { PlaylistPanel } from './components/playlist/PlaylistPanel';
 import { SettingsDialog } from './components/SettingsDialog';
+import { ShareField } from './components/ShareField';
 import { Tabs } from './components/Tabs';
 import { ServicesContext } from './context';
 import { favoriteKey, trackFavorite } from './favorites';
@@ -19,7 +20,8 @@ interface Props {
 
 /** The whole player; layout tiers are pure CSS keyed on the body dataset. */
 export function App({ services, restored }: Props) {
-  const { has, engine, catalog, search, source, favorites, player, catalogSource } = services;
+  const { has, engine, catalog, search, source, favorites, player, catalogSource, links } =
+    services;
   const [tab, setTab] = useState<'playlist' | 'library'>(has.outbox ? 'library' : 'playlist');
   const [lib, setLib] = useState<'library' | 'favorites'>('library');
   const [album, setAlbum] = useState<CatalogEvent | null>(null);
@@ -91,6 +93,27 @@ export function App({ services, restored }: Props) {
     });
   }, [source, search]);
 
+  // A followed deep link (NAP-INTENT) opens its view; playback was already started.
+  const navRef = useRef(nav);
+  navRef.current = nav;
+  useEffect(() => {
+    let applied = 0;
+    const apply = () => {
+      const { seq, view } = links.store.get();
+      if (seq === applied || !view) return;
+      applied = seq;
+      const nav = navRef.current;
+      if (view.kind === 'playlist') nav.showTab('playlist');
+      else if (view.kind === 'artist') nav.showArtist(view.pubkey, view.name);
+      else {
+        nav.showTab('library');
+        nav.openAlbum(view.album);
+      }
+    };
+    apply();
+    return links.store.subscribe(apply);
+  }, [links]);
+
   useKeyboardShortcuts({
     keys: {
       z: engine.previous,
@@ -129,6 +152,7 @@ export function App({ services, restored }: Props) {
         <PlaylistPanel />
         <LibraryPanel lib={lib} onSettings={() => setSettings(true)} />
         {settings && <SettingsDialog source={catalogSource} onClose={() => setSettings(false)} />}
+        <ShareField />
       </NavContext.Provider>
     </ServicesContext.Provider>
   );

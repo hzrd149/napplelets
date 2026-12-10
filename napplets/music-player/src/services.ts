@@ -26,12 +26,15 @@ import { initialState, type PlayerState } from './state/player';
 import { createReleases, type OutboxQuery } from './state/releases';
 import { createSearch } from './state/search';
 import { createStore } from './state/store';
+import { createDeepLinks } from './share/deep-link';
 
 export interface Domains {
   media: boolean;
   outbox: boolean;
   storage: boolean;
   resource: boolean;
+  intent: boolean;
+  common: boolean;
 }
 
 /**
@@ -45,6 +48,8 @@ export function createServices() {
     outbox: runtimeHasDomain('outbox'),
     storage: runtimeHasDomain('storage'),
     resource: runtimeHasDomain('resource'),
+    intent: runtimeHasDomain('intent'),
+    common: runtimeHasDomain('common'),
   };
   const query = ((filters, options) => outbox.query(filters as never, options)) as OutboxQuery;
   const media: MediaApi = {
@@ -103,19 +108,39 @@ export function createServices() {
   /** Profile pictures are shown once per album; drop them as soon as the panel closes. */
   const portraits = createArtCache((url) => resourceBytes(url), 0);
 
+  /** Settles once the catalog source is applied and the stored playlist is back; deep links wait for it. */
+  let linksReady: Promise<unknown> = Promise.resolve();
+  /** The manual-copy field for a share the clipboard refused (null when closed). */
+  const shareField = createStore<{ value: string | null }>({ value: null });
+  const links = createDeepLinks({
+    catalog,
+    engine,
+    hasOutbox: has.outbox,
+    ready: () => linksReady,
+    notify: (status) => catalog.store.set({ status }),
+  });
+
   /** Read stored state and the first catalog page; resolves with whether a playlist was restored. */
   function start() {
     if (has.storage) void favorites.load().catch(() => undefined);
-    if (has.outbox)
-      void catalogSource
+    let sourceReady: Promise<unknown> = Promise.resolve();
+    if (has.outbox) {
+      sourceReady = catalogSource
         .load()
         .catch(() => DEFAULT_SETTINGS)
         .then((settings) => {
           catalog.apply(settings);
           source.set((s) => ({ ...s, ...catalogSource.current() }));
-          return catalog.browse();
         });
-    return persistence.restore();
+      void sourceReady.then(() => catalog.browse());
+    }
+    const restored = persistence.restore();
+    // A link waits for both, so it resolves against the chosen source and a
+    // `play` is not overwritten by the restored playlist.
+    linksReady = Promise.all([sourceReady, restored.catch(() => false)]);
+    // Subscribed during start, so a delivery that cold-starts the napplet is not missed.
+    links.start();
+    return restored;
   }
 
   return {
@@ -132,6 +157,8 @@ export function createServices() {
     catalogSource,
     art,
     portraits,
+    links,
+    shareField,
     start,
     /** Write pending state and release every session, subscription, timer and URL. */
     dispose() {
@@ -140,6 +167,7 @@ export function createServices() {
       engine.dispose();
       search.close();
       catalogSource.close();
+      links.close();
       art.clear();
       portraits.clear();
     },
