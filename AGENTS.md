@@ -111,12 +111,14 @@ it, so every later `pnpm deploy` signs without a secret on the command line:
 ```bash
 pnpm login                # paste an nsec or nbunksec (Ctrl-D to end); stored under "publisher"
 pnpm deploy               # builds, then signs + publishes new and changed napplets
+pnpm deploy notepad       # build and deploy only napplets/notepad
+pnpm deploy:dry notepad   # preview that deployment
 ```
 
 The signer accepts `nsec1…`, `nbunksec1…` (NIP-46 bunker), or 64-char hex.
-Use `pnpm deploy --force` to republish without the relay comparison.
-Keychain-free alternatives (no persistence): `pnpm deploy --prompt-sec` (paste
-each run) or `pnpm deploy --sec <secret>`; CI can set `signing.mode:"ci"` +
+Use `pnpm run deploy --force` to republish without the relay comparison.
+Keychain-free alternatives (no persistence): `pnpm run deploy --prompt-sec` (paste
+each run) or `pnpm run deploy --sec <secret>`; CI can set `signing.mode:"ci"` +
 `NAPPLET_CI_SIGNING_KEY`. Keychain support: macOS `security`, Windows Credential
 Manager, Linux libsecret/`secret-tool` (needs a D-Bus session) — check with
 `pnpm keys doctor`.

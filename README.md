@@ -94,8 +94,9 @@ in the OS keychain and reference it from `.napplet/config.yaml`:
 pnpm login               # paste an nsec or nbunksec (Ctrl-D to end)
 pnpm deploy              # build, then publish new and changed napplets
 pnpm deploy:dry          # check what would publish without uploading or publishing
-pnpm deploy --force      # republish, for example to repair relay or Blossom copies
-pnpm deploy --name notepad # check and publish just notepad
+pnpm deploy notepad      # build and deploy just Notepad if it changed
+pnpm deploy:dry notepad  # preview the Notepad deployment
+pnpm run deploy notepad --force # republish Notepad without the relay comparison
 ```
 
 These deploy scripts publish the NIP-5D manifest and Blossom files without a
@@ -103,7 +104,7 @@ Zapstore listing or automatic screenshot capture.
 
 `pnpm login` accepts `nsec1…`, `nbunksec1…` (a NIP-46 bunker connection), or
 64-char hex. Prefer not to persist a key? Sign per-run instead with
-`pnpm deploy --prompt-sec` or `pnpm deploy --sec <secret>`. Manage stored
+`pnpm run deploy --prompt-sec` or `pnpm run deploy --sec <secret>`. Manage stored
 keys with `pnpm keys list` / `pnpm keys doctor` / `pnpm logout`.
 
 Run a single napplet's own scripts with pnpm's filter:
