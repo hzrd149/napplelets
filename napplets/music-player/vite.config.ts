@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import preact from '@preact/preset-vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { nappletIcon } from '../../scripts/lib/napplet-icon.mjs';
 import { nip5aManifest } from '@napplet/vite-plugin';
@@ -11,6 +12,7 @@ export default defineConfig({
     modulePreload: { polyfill: false },
   },
   plugins: [
+    preact(),
     viteSingleFile(),
     // Produce one self-contained `/index.html` for NIP-5D `srcdoc` loading,
     // then content-address it with the NIP-5A tag/hash schema.

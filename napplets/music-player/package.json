@@ -15,11 +15,15 @@
   },
   "dependencies": {
     "@napplelets/theme-dsui": "workspace:*",
-    "@napplet/sdk": "^0.39.1"
+    "@napplet/sdk": "^0.39.1",
+    "preact": "^11.3.0"
   },
   "devDependencies": {
+    "@babel/core": "^7.29.17",
     "@napplet/conformance-cli": "^0.7.9",
     "@napplet/vite-plugin": "^0.19.0",
+    "@preact/preset-vite": "^2.10.6",
+    "@testing-library/preact": "^3.2.6",
     "jsdom": "^31.0.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
