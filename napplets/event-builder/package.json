@@ -26,7 +26,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "jsdom": "^31.0.1",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2"
   },

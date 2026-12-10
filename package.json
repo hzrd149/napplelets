@@ -30,7 +30,7 @@
   },
   "packageManager": "pnpm@11.10.0",
   "devDependencies": {
-    "@kehto/cli": "^0.8.5",
+    "@kehto/cli": "^0.8.6",
     "@napplelets/napplet-cli": "workspace:*",
     "@napplet/conformance-cli": "^0.7.9",
     "prettier": "^3.10.2",
