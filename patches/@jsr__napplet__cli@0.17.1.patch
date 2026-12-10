@@ -1,0 +1,375 @@
+diff --git a/src/deploy-command.js b/src/deploy-command.js
+index 264d677a9fea8e85e7b4c2b1781ad7f2b7095f68..e0fe19532824df58749eedda2e83d8182493b958 100644
+--- a/src/deploy-command.js
++++ b/src/deploy-command.js
+@@ -3,13 +3,14 @@ import { createDeployPlan } from "./deploy-plan.js";
+ import { completeDeployInputs } from "./deploy-config.js";
+ import { createDeploySigner } from "./deploy-signer.js";
+ import { executeNetworkDeploy, networkDeploySucceeded, resolveDeployServers } from "./deploy-network.js";
++import { isCapturedApplicationImage, isCapturedScreenshot, readPublishedReleases, releaseMatches } from "./deploy-unchanged.js";
+ import { collectFlags, first } from "./flags.js";
+ import { selectManifestFormat } from "./manifest-format.js";
+ import { createDeployManifestTemplates } from "./manifest.js";
+ import { createDeployProgressReporter, isTerminalOutput, renderDeployReport } from "./output.js";
+ import { canPrompt } from "./interaction.js";
+ import { activeProxy } from "./network.js";
+-import { resolveSigningMethod, signDeployManifestTemplates } from "./signing.js";
++import { normalizePublicKey, resolveSigningMethod, signDeployManifestTemplates } from "./signing.js";
+ import { inferZapstoreConfig, prepareZapstorePublication } from "./zapstore.js";
+ import { attachCapturedScreenshots, captureDeployScreenshot } from "./deploy-screenshot.js";
+ import { loadDeployConfig } from "./config-command.js";
+@@ -164,38 +165,79 @@ function renderJson(value) {
+       ...config,
+       zapstore: config.zapstore ?? inferZapstoreConfig(config, templates)
+     } : config;
+-    screenshot = await captureDeployScreenshot(flags, applicationConfig, runScreenshot, plan);
+-    await attachCapturedScreenshots(templates, screenshot, config);
+-    const publicationConfig = screenshot && applicationConfig.zapstore ? {
+-      ...applicationConfig,
+-      zapstore: {
+-        ...applicationConfig.zapstore,
+-        images: [
+-          ...applicationConfig.zapstore.images ?? [],
+-          ...screenshot.paths
+-        ]
++    const incremental = flags.boolean.has("skip-unchanged") && !flags.boolean.has("force") &&
++      !flags.boolean.has("screenshot") && ![...flags.values.keys()].some((key) => key === "screenshot" || key.startsWith("screenshot-")) &&
++      templates.every(({ item }) => item.target === "named");
++    const automaticScreenshots = zapstoreEnabled && !flags.boolean.has("no-screenshot");
++    let application;
++    let publishApplication = zapstoreEnabled;
++    let comparisonWarnings;
++    if (incremental) {
++      application = await prepareZapstorePublication(applicationConfig, blossomServers, { enabled: zapstoreEnabled });
++      const configuredPubkey = config.signing?.pubkey ?? config.bunkerPubkey;
++      const pubkey = signer?.pubkey ?? (configuredPubkey ? normalizePublicKey(configuredPubkey) : undefined);
++      if (pubkey && config.relays.length) {
++        const comparisonTemplates = templates.map(({ template }) => template);
++        if (application) comparisonTemplates.push(application.template);
++        const { latest, warnings } = await readPublishedReleases(config.relays, pubkey, comparisonTemplates);
++        comparisonWarnings = warnings;
++        for (const warning of warnings) console.error(`[deploy] Unable to check published releases on ${warning}`);
++        // Automatically generated screenshots may render differently on every run.
++        // Compare declared metadata, and refresh captures when the release changes.
++        for (const manifest of templates) {
++          const generatedScreenshot = (automaticScreenshots || flags.boolean.has("no-zapstore")) && config.metadata?.screenshots === undefined
++            ? (tag, index) => index === manifest.template.tags.length && isCapturedScreenshot(tag) : undefined;
++          if (releaseMatches(manifest.template, latest, generatedScreenshot)) {
++            manifest.skippedReason = "unchanged (matches published manifest)";
++          }
++        }
++        const generatedImage = automaticScreenshots
++          ? (tag) => isCapturedApplicationImage(tag, blossomServers[0]) : undefined;
++        const captureCount = new Set(templates.map(({ item }) => item.candidate.indexHtml)).size;
++        publishApplication = !!application && (
++          !releaseMatches(application.template, latest, generatedImage, captureCount) ||
++          (automaticScreenshots && templates.some((manifest) => !manifest.skippedReason))
++        );
++        if (application && !publishApplication) application.skippedReason = "unchanged (matches published listing)";
++      } else {
++        comparisonWarnings = ["A publisher public key and at least one relay are required to compare releases."];
++        console.error(`[deploy] ${comparisonWarnings[0]}`);
+       }
+-    } : applicationConfig;
+-    const application = await prepareZapstorePublication(publicationConfig, blossomServers, {
+-      enabled: zapstoreEnabled
+-    });
+-    if (application && signer) {
++    }
++    const selected = templates.filter((manifest) => !manifest.skippedReason);
++    if (!incremental || (!dryRun && (selected.length || publishApplication))) {
++      screenshot = await captureDeployScreenshot(flags, applicationConfig, runScreenshot, plan);
++      await attachCapturedScreenshots(selected, screenshot, config);
++      if (publishApplication) {
++        const publicationConfig = screenshot && applicationConfig.zapstore ? {
++          ...applicationConfig,
++          zapstore: {
++            ...applicationConfig.zapstore,
++            images: [...applicationConfig.zapstore.images ?? [], ...screenshot.paths]
++          }
++        } : applicationConfig;
++        application = await prepareZapstorePublication(publicationConfig, blossomServers, { enabled: true });
++      }
++    }
++    const sign = signer && !(incremental && dryRun);
++    if (application && publishApplication && sign) {
+       application.signedEvent = await signer.sign(application.template);
+     }
+-    const manifests = signer ? await signDeployManifestTemplates(templates, signer) : templates;
++    const signed = sign ? await signDeployManifestTemplates(selected, signer) : selected;
++    const manifests = [...signed, ...templates.filter((manifest) => manifest.skippedReason)];
+     let deploy;
+-    if (!dryRun) {
++    if (!dryRun && (signed.length || publishApplication)) {
+       if (!signer) {
+         throw new Error("Network deploy requires a signer from --sec, --prompt-sec, config, or CI");
+       }
+-      deploy = await executeNetworkDeploy(manifests, {
++      deploy = await executeNetworkDeploy(signed, {
+         relays: config.relays,
+         blossomServers
+       }, signer, {
+         onProgress: jsonOutput ? undefined : createDeployProgressReporter({
+           servers: blossomServers
+         }),
+-        application
++        application: publishApplication ? application : undefined
+       });
+     }
+     const report = {
+@@ -204,6 +246,8 @@ function renderJson(value) {
+       manifests,
+       application,
+       deploy,
++      incremental,
++      comparisonWarnings,
+       relays: config.relays,
+       blossomServers,
+       dryRun
+diff --git a/src/deploy-network.js b/src/deploy-network.js
+index 8d8efdafc96b5db99b7056010471bf8a61ec4820..d500f0bb97e24468055373a2751c3908960038b7 100644
+--- a/src/deploy-network.js
++++ b/src/deploy-network.js
+@@ -42,11 +42,11 @@ export async function executeNetworkDeploy(manifests, config, signer, options =
+     throw new Error("Network deploy requires at least one relay in .napplet config");
+   }
+   const events = signedEvents(manifests);
+-  if (events.length === 0) {
++  const application = options.application;
++  if (events.length === 0 && !application?.signedEvent) {
+     throw new Error("Network deploy requires at least one signed manifest event");
+   }
+   const files = await collectDeployFilePayloads(manifests);
+-  const application = options.application;
+   if (application && !application.signedEvent) throw new Error("Zapstore application event must be signed");
+   const additionalEventIds = application?.signedEvent ? [
+     application.signedEvent.id
+@@ -66,7 +66,7 @@ export async function executeNetworkDeploy(manifests, config, signer, options =
+     type: "upload:complete",
+     summary: uploadSummary
+   });
+-  if (uploadSummary.serversFullyUploaded === 0) {
++  if (files.length > 0 && uploadSummary.serversFullyUploaded === 0) {
+     // Publish only when at least one server holds every blob referenced by the
+     // manifests. Individual mirror failures reduce redundancy but do not make the
+     // deployed files unavailable.
+@@ -140,7 +140,7 @@ export function networkDeploySucceeded(result, manifests) {
+     ...signedEvents(manifests).map((event)=>event.id),
+     ...result.additionalEventIds ?? []
+   ];
+-  return result.uploadSummary.serversFullyUploaded > 0 && eventIds.length > 0 && eventIds.every((eventId)=>result.published.some((publish)=>publish.eventId === eventId && publish.success));
++  return (result.uploadSummary.totalUploads === 0 || result.uploadSummary.serversFullyUploaded > 0) && eventIds.length > 0 && eventIds.every((eventId)=>result.published.some((publish)=>publish.eventId === eventId && publish.success));
+ }
+ export async function publishEventWithSimplePool(relays, event) {
+   const pool = networkRelayPool();
+diff --git a/src/deploy-unchanged.js b/src/deploy-unchanged.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..f62e87e10d85b596ef1c0bc5f28845751a4b6f7b
+--- /dev/null
++++ b/src/deploy-unchanged.js
+@@ -0,0 +1,105 @@
++import { networkRelayPool } from "./network.js";
++
++const READ_TIMEOUT = 5_000;
++
++function address(event) {
++  return `${event.kind}:${event.tags.find(([name]) => name === "d")?.[1] ?? ""}`;
++}
++
++export async function readPublishedReleases(relays, pubkey, templates) {
++  const filters = new Map();
++  for (const template of templates) {
++    const dTag = template.tags.find(([name]) => name === "d")[1];
++    if (!filters.has(template.kind)) {
++      filters.set(template.kind, { kinds: [template.kind], authors: [pubkey], "#d": [] });
++    }
++    filters.get(template.kind)["#d"].push(dTag);
++  }
++
++  const pool = networkRelayPool();
++  try {
++    const results = await Promise.allSettled(relays.map(async (url) => {
++      try {
++        const relay = await pool.ensureRelay(url);
++        return await new Promise((resolve, reject) => {
++          const events = [];
++          let closed = false;
++          const timer = setTimeout(() => {
++            reject(new Error("Timed out waiting for EOSE"));
++            subscription.receivedEose();
++          }, READ_TIMEOUT);
++          const subscription = relay.subscribe([...filters.values()], {
++            // nostr-tools also calls oneose on its own timeout. Close first so
++            // a timeout cannot be mistaken for a completed query.
++            eoseTimeout: READ_TIMEOUT + 1_000,
++            onevent: (event) => events.push(event),
++            oneose: () => {
++              if (closed) return;
++              resolve(events);
++              subscription.close();
++            },
++            onclose: (reason) => {
++              closed = true;
++              clearTimeout(timer);
++              reject(new Error(reason));
++            },
++          });
++        });
++      } catch (error) {
++        throw new Error(`${url}: ${error.message}`);
++      }
++    }));
++
++    const latest = new Map();
++    const warnings = [];
++    for (const result of results) {
++      if (result.status === "rejected") {
++        warnings.push(result.reason.message);
++        continue;
++      }
++      for (const event of result.value) {
++        const key = address(event);
++        const current = latest.get(key);
++        // NIP-01 addressable events keep the lowest id at equal timestamps.
++        if (!current || event.created_at > current.created_at ||
++          (event.created_at === current.created_at && event.id < current.id)) {
++          latest.set(key, event);
++        }
++      }
++    }
++    if (!relays.length || warnings.length === relays.length) {
++      throw new Error(`Unable to check published releases: ${warnings.join("; ") || "no relays configured"}. Use --force to deploy without the relay check.`);
++    }
++    return { latest, warnings };
++  } finally {
++    pool.destroy();
++  }
++}
++
++export function releaseMatches(template, latest, isGeneratedTag = () => false, generatedTagCount = 1) {
++  const published = latest.get(address(template));
++  if (!published || published.content !== template.content) return false;
++  let index = 0;
++  let generated = 0;
++  for (const tag of published.tags) {
++    if (JSON.stringify(tag) === JSON.stringify(template.tags[index])) {
++      index++;
++    } else if (isGeneratedTag(tag, index)) {
++      generated++;
++    } else {
++      return false;
++    }
++  }
++  return index === template.tags.length && (generated === 0 || generated === generatedTagCount);
++}
++
++export function isCapturedScreenshot(tag) {
++  return tag[0] === "screenshot" && /^x [a-f0-9]{64}$/.test(tag[1]) &&
++    tag[2] === "m image/png" && !tag.some((value) => value.startsWith("alt "));
++}
++
++export function isCapturedApplicationImage(tag, server) {
++  if (tag[0] !== "image" || !server) return false;
++  const prefix = `${server.replace(/\/$/, "")}/`;
++  return tag[1]?.startsWith(prefix) && /^[a-f0-9]{64}$/.test(tag[1].slice(prefix.length));
++}
+diff --git a/src/flags.js b/src/flags.js
+index 0d8368181fee392dad79d249fdf9f528dffc054f..2ca740f34e2948a5eb2b30704aeaa257dcbcd56d 100644
+--- a/src/flags.js
++++ b/src/flags.js
+@@ -36,7 +36,8 @@ import { canPrompt } from "./interaction.js";
+       continue;
+     }
+     if ([
+-      "force",
++    "force",
++    "skip-unchanged",
+       "all",
+       "root",
+       "snapshot",
+diff --git a/src/help.js b/src/help.js
+index d67f658052a47eb715926aa86c8a03cd20835d61..20221fdfece34ef6320de5934eea3568b12faf99 100644
+--- a/src/help.js
++++ b/src/help.js
+@@ -76,6 +76,8 @@ Missing values are requested in an interactive terminal.`,
+   deploy: `Usage: napplet deploy [options]
+ 
+   --dry-run              Preview; do not upload or publish
++  --skip-unchanged       Skip named releases that match their published events
++  --force                Publish without checking for unchanged releases
+   --json                 Output a machine-readable deployment report
+   --config <file>        Use a specific configuration file
+   --source-dir <dir>     Override the build directory
+diff --git a/src/output.js b/src/output.js
+index 6dfba0274b82bb1494eba5e9c338042d5ee97d97..bf58c953d2ba3d7251c57a2d780b03d69fcd7556 100644
+--- a/src/output.js
++++ b/src/output.js
+@@ -58,7 +58,7 @@ import { networkDeploySucceeded } from "./deploy-network.js";
+       continue;
+     }
+     if (!manifest.signedEvent) {
+-      pushField(lines, "  Status", "unsigned template");
++      pushField(lines, "  Status", report.incremental && report.dryRun ? "would publish" : "unsigned template");
+       continue;
+     }
+     const pointers = createEventPointers(manifest.signedEvent, report.relays);
+@@ -164,6 +164,7 @@ function short(value, length) {
+ }
+ function describeDeployStatus(report) {
+   if (report.dryRun) return "preview";
++  if (report.incremental && !report.deploy) return "unchanged";
+   if (!report.deploy) return "planned";
+   const outcome = summarizeDeployOutcome(report.deploy, report.manifests);
+   if (!outcome.succeeded) return `failed (${outcome.failures.join("; ")})`;
+@@ -173,13 +174,15 @@ function describeDeployResult(report) {
+   if (report.dryRun) {
+     return "Dry run complete: no files uploaded and no relay events published.";
+   }
+-  if (!report.deploy) return undefined;
++  if (!report.deploy) return report.incremental ? "No changes to publish." : undefined;
+   const outcome = summarizeDeployOutcome(report.deploy, report.manifests);
+   if (!outcome.succeeded) return `Deploy failed: ${outcome.failures.join("; ")}.`;
++  const published = report.manifests.some((manifest) => manifest.signedEvent)
++    ? "manifests are uploaded and published" : "Zapstore application metadata is published";
+   if (outcome.warnings.length > 0) {
+-    return `Deploy complete with warnings: ${outcome.warnings.join("; ")}. ` + "Manifests are uploaded and published.";
++    return `Deploy complete with warnings: ${outcome.warnings.join("; ")}; ${published}.`;
+   }
+-  return "Deploy complete: manifests are uploaded and published.";
++  return `Deploy complete: ${published}.`;
+ }
+ function summarizeDeployOutcome(deploy, manifests) {
+   const succeeded = networkDeploySucceeded(deploy, manifests);
+@@ -188,10 +191,10 @@ function summarizeDeployOutcome(deploy, manifests) {
+     ] : []);
+   const unpublishedEvents = eventIds.filter((eventId)=>!deploy.published.some((publish)=>publish.eventId === eventId && publish.success)).length;
+   const failures = [];
+-  if (deploy.uploadSummary.serversFullyUploaded === 0) {
++  if (deploy.uploadSummary.totalUploads > 0 && deploy.uploadSummary.serversFullyUploaded === 0) {
+     failures.push("no complete Blossom mirror");
+   }
+-  if (eventIds.length === 0) {
++  if (eventIds.length === 0 && !deploy.additionalEventIds?.length) {
+     failures.push("no signed manifest events");
+   } else if (unpublishedEvents > 0) {
+     failures.push(formatCount(unpublishedEvents, "manifest event was not published", "manifest events were not published"));
+@@ -202,7 +205,8 @@ function summarizeDeployOutcome(deploy, manifests) {
+   if (!succeeded && failures.length === 0) failures.push("deployment requirements not met");
+   const warnings = [];
+   if (succeeded) {
+-    const incompleteMirrors = Math.max(0, deploy.uploadSummary.servers - deploy.uploadSummary.serversFullyUploaded);
++    const incompleteMirrors = deploy.uploadSummary.totalUploads > 0
++      ? Math.max(0, deploy.uploadSummary.servers - deploy.uploadSummary.serversFullyUploaded) : 0;
+     if (incompleteMirrors > 0) {
+       warnings.push(formatCount(incompleteMirrors, "incomplete Blossom mirror"));
+     }
+@@ -245,7 +249,8 @@ function pushApplication(lines, report) {
+     for (const tag of report.application.template.tags)pushField(lines, tag[0], tag.slice(1).join(" "));
+     pushField(lines, "Description", report.application.template.content);
+     pushField(lines, "Local images", String(report.application.files.length));
+-    pushField(lines, "Status", report.application.signedEvent ? "signed" : "unsigned template");
++    pushField(lines, "Status", report.application.skippedReason ? `skipped: ${report.application.skippedReason}`
++      : report.application.signedEvent ? "signed" : report.incremental && report.dryRun ? "would publish" : "unsigned template");
+     if (report.application.signedEvent) {
+       pushField(lines, "Copy naddr", createEventPointers(report.application.signedEvent, report.relays).naddr ?? "");
+     }

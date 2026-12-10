@@ -71,7 +71,8 @@ pnpm type-check          # strict TS check across the workspace
 pnpm discover            # list every built napplet the CLI can see
 pnpm test:conformance    # NAP conformance check for every napplet
 pnpm login               # store an nsec/nbunksec in the OS keychain as the signing key
-pnpm deploy              # publish every napplet (needs relays/blossom + a signer)
+pnpm deploy              # publish new and changed napplets
+pnpm deploy:dry          # show what would publish or be skipped
 pnpm debug               # read-only deploy/discovery diagnostics
 ```
 
@@ -82,20 +83,27 @@ deploy target (folder name = the `d` tag). The CLI is a Deno tool from JSR (run
 via the `napplet` launcher), so **Deno must be installed**. Set
 `relays`/`blossomServers` in `.napplet/config.yaml` before deploying.
 
-### Publishing all napplets
+### Publishing napplets
 
-Publishing signs each napplet's manifest and uploads its files. Log in once — the
-secret is stored in your OS keychain and referenced from `.napplet/config.yaml`,
-so subsequent deploys need no secret on the command line:
+Deploy compares each built napplet's artifact hash and manifest metadata with
+the publisher's latest manifest found on the configured relays. It signs and
+uploads only new or changed releases. Log in once to store your signing key
+in the OS keychain and reference it from `.napplet/config.yaml`:
 
 ```bash
 pnpm login               # paste an nsec or nbunksec (Ctrl-D to end)
-pnpm deploy              # builds, then signs + publishes every napplet
+pnpm deploy              # build, then publish new and changed napplets
+pnpm deploy:dry          # check what would publish without uploading or publishing
+pnpm deploy --force      # republish, for example to repair relay or Blossom copies
+pnpm deploy --name notepad # check and publish just notepad
 ```
+
+These deploy scripts publish the NIP-5D manifest and Blossom files without a
+Zapstore listing or automatic screenshot capture.
 
 `pnpm login` accepts `nsec1…`, `nbunksec1…` (a NIP-46 bunker connection), or
 64-char hex. Prefer not to persist a key? Sign per-run instead with
-`pnpm deploy -- --prompt-sec` or `pnpm deploy -- --sec <secret>`. Manage stored
+`pnpm deploy --prompt-sec` or `pnpm deploy --sec <secret>`. Manage stored
 keys with `pnpm keys list` / `pnpm keys doctor` / `pnpm logout`.
 
 Run a single napplet's own scripts with pnpm's filter:

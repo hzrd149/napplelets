@@ -70,8 +70,8 @@ pnpm test:conformance     # build, then `napplet conformance --all`
 pnpm login                # store nsec/nbunksec in the OS keychain + set as signing key
 pnpm logout               # remove the stored "publisher" key
 pnpm keys …               # `napplet keys` passthrough (list/doctor/…)
-pnpm deploy               # build, then `napplet deploy --all` (signs from the stored key)
-pnpm deploy:dry           # build + plan/sign only, no upload/publish (`--dry-run`)
+pnpm deploy               # build, then publish new or changed artifacts/manifests
+pnpm deploy:dry           # show what would publish or be skipped, no upload/publish
 pnpm debug                # `napplet debug --all` — read-only deploy/plan diagnostics
 ```
 
@@ -110,12 +110,13 @@ it, so every later `pnpm deploy` signs without a secret on the command line:
 
 ```bash
 pnpm login                # paste an nsec or nbunksec (Ctrl-D to end); stored under "publisher"
-pnpm deploy               # builds, then signs + publishes ALL napplets from the keychain
+pnpm deploy               # builds, then signs + publishes new and changed napplets
 ```
 
 The signer accepts `nsec1…`, `nbunksec1…` (NIP-46 bunker), or 64-char hex.
-Keychain-free alternatives (no persistence): `pnpm deploy -- --prompt-sec` (paste
-each run) or `pnpm deploy -- --sec <secret>`; CI can set `signing.mode:"ci"` +
+Use `pnpm deploy --force` to republish without the relay comparison.
+Keychain-free alternatives (no persistence): `pnpm deploy --prompt-sec` (paste
+each run) or `pnpm deploy --sec <secret>`; CI can set `signing.mode:"ci"` +
 `NAPPLET_CI_SIGNING_KEY`. Keychain support: macOS `security`, Windows Credential
 Manager, Linux libsecret/`secret-tool` (needs a D-Bus session) — check with
 `pnpm keys doctor`.

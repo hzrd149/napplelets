@@ -17,3 +17,7 @@ allowBuilds:
 # permission, not a version pin.
 onlyBuiltDependencies:
   - esbuild
+
+# Reuse the upstream deploy flow until the CLI supports incremental publishing.
+patchedDependencies:
+  '@jsr/napplet__cli@0.17.1': patches/@jsr__napplet__cli@0.17.1.patch

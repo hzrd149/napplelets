@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@jsr/napplet__cli@0.17.1': 114f35117f5eb386c89e965c5049d028983c7f45f16f8338d9647be3cf99bdf8
+
 importers:
 
   .:
@@ -516,8 +519,8 @@ importers:
   tools/napplet-cli:
     dependencies:
       '@napplet/cli':
-        specifier: jsr:^0.16.0
-        version: '@jsr/napplet__cli@0.16.0(@capacitor/core@7.6.8)(nostr-wasm@0.1.0)(typescript@7.0.2)'
+        specifier: jsr:^0.17.1
+        version: '@jsr/napplet__cli@0.17.1(patch_hash=114f35117f5eb386c89e965c5049d028983c7f45f16f8338d9647be3cf99bdf8)(@capacitor/core@7.6.8)(nostr-wasm@0.1.0)(typescript@7.0.2)'
 
 packages:
 
@@ -817,8 +820,8 @@ packages:
   '@jsr/libs__qrcode@3.1.0':
     resolution: {integrity: sha512-k41pBxqUhwQnGxxW9VtQ/nDzQkJQaxpb1sDFhh9bwZlvParTu7CjsLLyfJMcKNzgrx/v5exiFIzZhtYxuAfaKg==, tarball: https://npm.jsr.io/~/11/@jsr/libs__qrcode/3.1.0.tgz}
 
-  '@jsr/napplet__cli@0.16.0':
-    resolution: {integrity: sha512-mvaAnlnc0GRliqUC75h5xnt3cHCzaf9ZQtiOSPBeAS2lv4AXdhaTYI/Djolh5HyVWbvlb8eAXl4VOVrZhVU4Fw==, tarball: https://npm.jsr.io/~/11/@jsr/napplet__cli/0.16.0.tgz}
+  '@jsr/napplet__cli@0.17.1':
+    resolution: {integrity: sha512-LS1M9yZJPjAhKGEXXRdrlYiO9IhJ5oI2AdUkHcMlnlKeOGiz4XcCBBsSP3dUwBQVhhIOGVdHgokQegtMZSgxpA==, tarball: https://npm.jsr.io/~/11/@jsr/napplet__cli/0.17.1.tgz}
 
   '@jsr/std__bytes@1.0.6':
     resolution: {integrity: sha512-St6yKggjFGhxS52IFLJWvkchRFbAKg2Xh8UxA4S1EGz7GJ2Ui+ssDDldj/w2c8vCxvl6qgR0HaYbKeFJNqujmA==, tarball: https://npm.jsr.io/~/11/@jsr/std__bytes/1.0.6.tgz}
@@ -947,9 +950,6 @@ packages:
     peerDependencies:
       vite: '>=5.0.0'
 
-  '@noble/ciphers@0.5.3':
-    resolution: {integrity: sha512-B0+6IIHiqEs3BPMT0hcRmHvEj2QHOLu+uwt+tqDDeVd0oyVzh7BPrDcPjRnV1PV/5LaknXJJQvOuRGR0zQJz+w==}
-
   '@noble/ciphers@2.1.1':
     resolution: {integrity: sha512-bysYuiVfhxNJuldNXlFEitTVdNnYUc+XNJZd7Qm2a5j1vZHgY+fazadNFWFaMK/2vye0JVlxV3gHmC0WDfAOQw==}
     engines: {node: '>= 20.19.0'}
@@ -958,12 +958,6 @@ packages:
     resolution: {integrity: sha512-AnjFn0Jv92laAkvMrghlFZq4qQCIN/4DxFV/eooqtC2YTjB7kBeLMS2T9KJX4Dn+ZVXLOwK0lSgqDtx9gvxtiw==}
     engines: {node: '>= 20.19.0'}
 
-  '@noble/curves@1.1.0':
-    resolution: {integrity: sha512-091oBExgENk/kGj3AZmtBDMpxQPDtxQABR2B9lb1JbVTs6ytdzZNwvhxQ4MWasRNEzlbEH8jCWFCwhF/Obj5AA==}
-
-  '@noble/curves@1.2.0':
-    resolution: {integrity: sha512-oYclrNgRaM9SsBUBVbb8M6DTV7ZHRTKugureoYEncY5c65HOmRzvSiTE3y5CYaPYJA/GVkrhXEoF0M3Ya9PMnw==}
-
   '@noble/curves@2.0.1':
     resolution: {integrity: sha512-vs1Az2OOTBiP4q0pwjW5aF0xp9n4MxVrmkFBxc6EKZc6ddYx5gaZiAsZoq0uRRXWbi3AT/sBqn05eRPtn1JCPw==}
     engines: {node: '>= 20.19.0'}
@@ -971,22 +965,6 @@ packages:
   '@noble/curves@2.4.0':
     resolution: {integrity: sha512-P4/62zrgfH33CneE3Dn4WhJVA22YUU0eR51wKIan4NVRvwsA0YnPTwWGpNbpuacSujmSFLvyzpyuR30+fbq2Ew==}
     engines: {node: '>= 20.19.0'}
-
-  '@noble/hashes@1.3.1':
-    resolution: {integrity: sha512-EbqwksQwz9xDRGfDST86whPBgM65E0OH/pCgqW0GBVzO22bNE+NuIbeTb714+IfSjU3aRk47EUvXIb5bTsenKA==}
-    engines: {node: '>= 16'}
-
-  '@noble/hashes@1.3.2':
-    resolution: {integrity: sha512-MVC8EAQp7MvEcm30KWENFjgR+Mkmf+D189XJTkFIlwohU5hcBbn1ZkKq7KVTi2Hme3PMGF390DaL52beVrIihQ==}
-    engines: {node: '>= 16'}
-
-  '@noble/hashes@1.3.3':
-    resolution: {integrity: sha512-V7/fPHgl+jsVPXqqeOzT8egNj2iBIVt+ECeMMG8TdcnTikP3oaBtUVqpT/gYCR68aEBJSF+XbYUxStjbFMqIIA==}
-    engines: {node: '>= 16'}
-
-  '@noble/hashes@1.8.2':
-    resolution: {integrity: sha512-VikVyIydzTgljeRv24Tm3dC6OlUzV9maz6WNtXgNsXXqSWsLggZ5SiVRjnIOuPIscCxpV/8PszvRW2mpsVgKBA==}
-    engines: {node: ^14.21.3 || >=16}
 
   '@noble/hashes@2.0.1':
     resolution: {integrity: sha512-XlOlEbQcE9fmuXxrVTXCTlG2nlRXa9Rj3rr5Ue/+tX+nmkgbX720YHh0VR3hBF9xDvwnb8D2shVGOwNx+ulArw==}
@@ -1000,8 +978,8 @@ packages:
     resolution: {integrity: sha512-SJV8dKyHXdSX3YveupF9LGoP5fzCZVsB0uC9m30zc0b3/K6yElQq4VKAaCnw06yr2/sznoE7FrBBFRVtiUi7nA==}
     engines: {node: '>= 20.19.0'}
 
-  '@noble/secp256k1@1.7.2':
-    resolution: {integrity: sha512-/qzwYl5eFLH8OWIecQWM31qld2g1NfjgylK+TNhqtaUKP37Nm+Y+z30Fjhw0Ct8p9yCQEm2N3W/AckdIb3SMcQ==}
+  '@noble/secp256k1@3.3.0':
+    resolution: {integrity: sha512-CK4x4wbZ69I1EoRMb4gtKlRXUwcRliCyuXfdwv93zcj8a9Ghn0JO+Ro8DB8GF+b4wh8wQE7rD6/BMqSxg15VWQ==}
 
   '@oxc-parser/binding-android-arm-eabi@0.153.0':
     resolution: {integrity: sha512-BcWu25dMwMjHpaDCEidmpAi7rGg1qZoihJeUUH9bD55pVZ0z4Wa5CQgqSTo0R41H81oozisQKW3WqvAN2m77IQ==}
@@ -1417,9 +1395,6 @@ packages:
   '@scure/base@1.1.1':
     resolution: {integrity: sha512-ZxOhsSyxYwLJj3pLZCefNitxsj093tb2vq90mp2txoYeBqbcjDjqFhyM8eUjq/uFm6zJ+mUuqxlS2FkuSY1MTA==}
 
-  '@scure/base@1.1.9':
-    resolution: {integrity: sha512-8YKhl8GHiNI/pU2VMaofa2Tor7PJRAjwQLBBuilkJ9L5+13yVbC7JO/wS7piioAvPSwR3JKM1IJ/u4xQzbcXKg==}
-
   '@scure/base@1.2.6':
     resolution: {integrity: sha512-g/nm5FgUa//MCj1gV09zTJTaM6KBAHqLN907YVQqf7zC49+DcO4B1so4ZX07Ef10Twr6nuqYEH9GEggFXA4Fmg==}
 
@@ -1429,17 +1404,17 @@ packages:
   '@scure/base@2.4.0':
     resolution: {integrity: sha512-thZ1TuJwFwBblOhgsjDKvvGirBxNp+wSvY/DR6tJBJOTDhdAAcHJ8Vbr2eFnqaxeca4+t0i9KBf+uHYGWwZORg==}
 
-  '@scure/bip32@1.3.1':
-    resolution: {integrity: sha512-osvveYtyzdEVbt3OfwwXFr4P2iVBL5u1Q3q4ONBfDY/UpOuXmOlbgwc1xECEboY8wIays8Yt6onaWMUdUbfl0A==}
-
   '@scure/bip32@2.0.1':
     resolution: {integrity: sha512-4Md1NI5BzoVP+bhyJaY3K6yMesEFzNS1sE/cP+9nuvE7p/b0kx9XbpDHHFl8dHtufcbdHRUUQdRqLIPHN/s7yA==}
 
-  '@scure/bip39@1.2.1':
-    resolution: {integrity: sha512-Z3/Fsz1yr904dduJD0NpiyRHhRYHdcnyh73FZWiV+/qhWi83wNJ3NWolYqCEN+ZWsUz2TWwajJggcRE9r1zUYg==}
+  '@scure/bip32@2.4.0':
+    resolution: {integrity: sha512-i3DS0CptAocyvqE4n3SUkpzeQK4vJMFwWLofTwRiiKo2aWojBOfyMCgfKw9HVpO6fSY5AK86sHS/Uzn8kK9Few==}
 
   '@scure/bip39@2.0.1':
     resolution: {integrity: sha512-PsxdFj/d2AcJcZDX1FXN3dDgitDDTmwf78rKZq1a6c1P1Nan1X/Sxc7667zU3U+AN60g7SxxP0YCVw2H/hBycg==}
+
+  '@scure/bip39@2.4.0':
+    resolution: {integrity: sha512-82dxFbZUYboyOf0AXiydsQrFQ5Q4h9mX+O2UkE91ROYmsc0BKMGZLwDmy96Jpa2+vrtoxomjUhy1RPIgH/r2nA==}
 
   '@sveltejs/acorn-typescript@1.0.13':
     resolution: {integrity: sha512-wgKggnhZVL9Bfx1OaKKTrYY9BFRk6C8UAkQNUcIv1+llzYrIqy+RZm5HPKzn0NpEBvTVhTqB4kQyllZywsRBRQ==}
@@ -1851,17 +1826,14 @@ packages:
   applesauce-common@7.1.2:
     resolution: {integrity: sha512-N2MEFIu/NodFxfpdNGoCztF7hen60o6vG6qvetfQ3aff5uc/iZFO1+8Zb9HAVv2wEyhsGx8znjKq4+NnzYlIQg==}
 
-  applesauce-core@5.2.0:
-    resolution: {integrity: sha512-aSuM6q6/Gs2FGUqytlHDjKZpSst2xKaT0vMXUQFWUctECNIxvwy6/hTDDInukMuI9mrQdjnO781ZJJgghI7RNw==}
-
   applesauce-core@7.1.3:
     resolution: {integrity: sha512-AiH74mwt9eN326x0v2tfopMzgMPJc9qSm5q5cHec1OlxdYjrdlFjgRgv19KDVqEi3wt3miFMKeA89VrjNxd/Rg==}
 
-  applesauce-relay@5.2.0:
-    resolution: {integrity: sha512-ty8PzHenocGdTr3x3It8Ql0rMD9rxB6VGCzGRfL5QF6epdstv2YHKuTyr8QdPBvf7yxfc7oZcMi6djSwNxXqkQ==}
+  applesauce-relay@7.2.0:
+    resolution: {integrity: sha512-NYDVxrKoqzyqEdRPOdFkwRAKolvsh8W2IKcvnjpX5WDDu3bQ3kC91CQ8ETWAhiV272hAtPlj466YqAbe3ZM/rQ==}
 
-  applesauce-signers@5.2.0:
-    resolution: {integrity: sha512-7tN7lNK2XERdrRchG5z4rdpMqOacFdv7rRhiS+DLTdlbqeSf0wD6Kj8M3vSqq5f2pVS2cl5Z4E/m5RpWC4PSxg==}
+  applesauce-signers@7.3.0:
+    resolution: {integrity: sha512-ESubSfNnL5Ol7rMHi3tvk8LLtYAuC3a+8c7+/ddIDDJrhxydTO345OHurnERbSd+H65Fuk7O6C4oExEOJr3KWQ==}
 
   aria-query@5.3.0:
     resolution: {integrity: sha512-b0P0sZPKtyu8HkeRAfCq0IfURZK+SuwMjY1UXGBU27wpAiTwQAIlq56IbIO+ytk/JjS1fMR14ee5WBBfKi5J6A==}
@@ -1908,6 +1880,11 @@ packages:
 
   caniuse-lite@1.0.30001832:
     resolution: {integrity: sha512-0KbDOsXFf/+Ix/qEevRwpAiXFlsOzDcLU0dJsM9uc8G4q+6lzuJ60mz0qZoRPmdXD4lrd6Vl5iC1fn1zw8Qgvw==}
+
+  capacitor-plugin-nostr-signer@0.2.0:
+    resolution: {integrity: sha512-zXOdpfiefHJ7AmGhcxCiZiyZ1AEPRbgig0d4/DREapKnkHwPAP7VFExlA9RvQw7BFiws5kMCAYFvBuX0EGF6Eg==}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
 
   chai@6.3.0:
     resolution: {integrity: sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==}
@@ -2303,11 +2280,6 @@ packages:
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
     hasBin: true
 
-  nanoid@5.1.16:
-    resolution: {integrity: sha512-kVrnsrJqMR8+oLJnGEmSWw9BivK5mt7H3FZatVRjrc5wGqFYuBxX1yG7+A7Gi5AefkX6t/oCkizcQgpu0cY1dQ==}
-    engines: {node: ^18 || >=20}
-    hasBin: true
-
   nanoid@6.0.2:
     resolution: {integrity: sha512-hIvVOb9Qr1p/9CNNLOe0OlWvgx/ziTsVwKN/GDSsuArN2K0wDiafP3s0SWmsm7o2BdnyS8Z9Z64NFBUbn6ziBg==}
     engines: {node: ^22 || ^24 || >=26}
@@ -2331,19 +2303,6 @@ packages:
 
   nostics@1.4.0:
     resolution: {integrity: sha512-WjXHOuNuzY3MPKOoCT2zL1Sa3cS2mOUe4o8F94JvBOH2cGfyNItbQmCb2pNHIxoodd5O+vtmmHq7PoSZVGgCHA==}
-
-  nostr-signer-capacitor-plugin@0.0.5:
-    resolution: {integrity: sha512-/EvqWz71HZ5cWmzvfXWTm48AWZtbeZDbOg3vLwXyXPjnIp1DR7Wurww/Mo41ORNu1DNPlqH20l7kIXKO6vR5og==}
-    peerDependencies:
-      '@capacitor/core': ^7.0.0
-
-  nostr-tools@2.19.4:
-    resolution: {integrity: sha512-qVLfoTpZegNYRJo5j+Oi6RPu0AwLP6jcvzcB3ySMnIT5DrAGNXfs5HNBspB/2HiGfH3GY+v6yXkTtcKSBQZwSg==}
-    peerDependencies:
-      typescript: '>=5.0.0'
-    peerDependenciesMeta:
-      typescript:
-        optional: true
 
   nostr-tools@2.26.1:
     resolution: {integrity: sha512-PMsQ80lMeLhb9t6GiCWG0YkwaOy0GiLZI7Ag1BalG0SqU9g/sqxwvBrnZZpnCEVK7WDcc6rVYV5GmPDeg+g8yA==}
@@ -3056,7 +3015,7 @@ snapshots:
 
   '@jsr/libs__qrcode@3.1.0': {}
 
-  '@jsr/napplet__cli@0.16.0(@capacitor/core@7.6.8)(nostr-wasm@0.1.0)(typescript@7.0.2)':
+  '@jsr/napplet__cli@0.17.1(patch_hash=114f35117f5eb386c89e965c5049d028983c7f45f16f8338d9647be3cf99bdf8)(@capacitor/core@7.6.8)(nostr-wasm@0.1.0)(typescript@7.0.2)':
     dependencies:
       '@jsr/libs__qrcode': 3.1.0
       '@jsr/std__encoding': 1.0.11
@@ -3064,17 +3023,15 @@ snapshots:
       '@jsr/std__path': 1.1.6
       '@jsr/std__streams': 1.2.0
       '@scure/base': 1.2.6
-      applesauce-relay: 5.2.0(typescript@7.0.2)
-      applesauce-signers: 5.2.0(@capacitor/core@7.6.8)(typescript@7.0.2)
+      applesauce-relay: 7.2.0(nostr-wasm@0.1.0)(typescript@7.0.2)
+      applesauce-signers: 7.3.0(@capacitor/core@7.6.8)(nostr-wasm@0.1.0)(typescript@7.0.2)
       fflate: 0.8.3
       nostr-tools: 2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)
       parse5: 7.3.0
-      rxjs: 7.8.2
       yaml: 2.9.1
     transitivePeerDependencies:
       - '@capacitor/core'
       - nostr-wasm
-      - supports-color
       - typescript
 
   '@jsr/std__bytes@1.0.6': {}
@@ -3224,19 +3181,9 @@ snapshots:
       - nostr-wasm
       - typescript
 
-  '@noble/ciphers@0.5.3': {}
-
   '@noble/ciphers@2.1.1': {}
 
   '@noble/ciphers@2.4.0': {}
-
-  '@noble/curves@1.1.0':
-    dependencies:
-      '@noble/hashes': 1.3.1
-
-  '@noble/curves@1.2.0':
-    dependencies:
-      '@noble/hashes': 1.3.2
 
   '@noble/curves@2.0.1':
     dependencies:
@@ -3246,21 +3193,13 @@ snapshots:
     dependencies:
       '@noble/hashes': 2.4.0
 
-  '@noble/hashes@1.3.1': {}
-
-  '@noble/hashes@1.3.2': {}
-
-  '@noble/hashes@1.3.3': {}
-
-  '@noble/hashes@1.8.2': {}
-
   '@noble/hashes@2.0.1': {}
 
   '@noble/hashes@2.4.0': {}
 
   '@noble/hashes@2.5.0': {}
 
-  '@noble/secp256k1@1.7.2': {}
+  '@noble/secp256k1@3.3.0': {}
 
   '@oxc-parser/binding-android-arm-eabi@0.153.0':
     optional: true
@@ -3510,19 +3449,11 @@ snapshots:
 
   '@scure/base@1.1.1': {}
 
-  '@scure/base@1.1.9': {}
-
   '@scure/base@1.2.6': {}
 
   '@scure/base@2.0.0': {}
 
   '@scure/base@2.4.0': {}
-
-  '@scure/bip32@1.3.1':
-    dependencies:
-      '@noble/curves': 1.1.0
-      '@noble/hashes': 1.3.3
-      '@scure/base': 1.1.9
 
   '@scure/bip32@2.0.1':
     dependencies:
@@ -3530,15 +3461,20 @@ snapshots:
       '@noble/hashes': 2.0.1
       '@scure/base': 2.0.0
 
-  '@scure/bip39@1.2.1':
+  '@scure/bip32@2.4.0':
     dependencies:
-      '@noble/hashes': 1.3.3
-      '@scure/base': 1.1.9
+      '@noble/curves': 2.4.0
+      '@noble/hashes': 2.4.0
+      '@scure/base': 2.4.0
 
   '@scure/bip39@2.0.1':
     dependencies:
       '@noble/hashes': 2.0.1
       '@scure/base': 2.0.0
+
+  '@scure/bip39@2.4.0':
+    dependencies:
+      '@noble/hashes': 2.4.0
 
   '@sveltejs/acorn-typescript@1.0.13(acorn@8.18.0)':
     dependencies:
@@ -3948,18 +3884,6 @@ snapshots:
       - nostr-wasm
       - typescript
 
-  applesauce-core@5.2.0(typescript@7.0.2):
-    dependencies:
-      debug: 4.4.3
-      fast-deep-equal: 3.1.3
-      hash-sum: 2.0.0
-      nanoid: 5.1.16
-      nostr-tools: 2.19.4(typescript@7.0.2)
-      rxjs: 7.8.2
-    transitivePeerDependencies:
-      - supports-color
-      - typescript
-
   applesauce-core@7.1.3(nostr-wasm@0.1.0)(typescript@7.0.2):
     dependencies:
       fast-deep-equal: 3.1.3
@@ -3971,29 +3895,31 @@ snapshots:
       - nostr-wasm
       - typescript
 
-  applesauce-relay@5.2.0(typescript@7.0.2):
+  applesauce-relay@7.2.0(nostr-wasm@0.1.0)(typescript@7.0.2):
     dependencies:
-      '@noble/hashes': 1.8.2
-      applesauce-core: 5.2.0(typescript@7.0.2)
-      nanoid: 5.1.16
-      nostr-tools: 2.19.4(typescript@7.0.2)
+      '@noble/hashes': 2.5.0
+      applesauce-core: 7.1.3(nostr-wasm@0.1.0)(typescript@7.0.2)
+      nanoid: 6.0.2
+      nostr-tools: 2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2)
       rxjs: 7.8.2
     transitivePeerDependencies:
-      - supports-color
+      - nostr-wasm
       - typescript
 
-  applesauce-signers@5.2.0(@capacitor/core@7.6.8)(typescript@7.0.2):
+  applesauce-signers@7.3.0(@capacitor/core@7.6.8)(nostr-wasm@0.1.0)(typescript@7.0.2):
     dependencies:
-      '@noble/secp256k1': 1.7.2
-      applesauce-core: 5.2.0(typescript@7.0.2)
-      debug: 4.4.3
-      nanoid: 5.1.16
+      '@noble/secp256k1': 3.3.0
+      '@scure/base': 2.4.0
+      '@scure/bip32': 2.4.0
+      '@scure/bip39': 2.4.0
+      applesauce-core: 7.1.3(nostr-wasm@0.1.0)(typescript@7.0.2)
+      nanoid: 6.0.2
       rxjs: 7.8.2
     optionalDependencies:
-      nostr-signer-capacitor-plugin: 0.0.5(@capacitor/core@7.6.8)
+      capacitor-plugin-nostr-signer: 0.2.0(@capacitor/core@7.6.8)
     transitivePeerDependencies:
       - '@capacitor/core'
-      - supports-color
+      - nostr-wasm
       - typescript
 
   aria-query@5.3.0:
@@ -4033,6 +3959,11 @@ snapshots:
   cac@7.1.1: {}
 
   caniuse-lite@1.0.30001832: {}
+
+  capacitor-plugin-nostr-signer@0.2.0(@capacitor/core@7.6.8):
+    dependencies:
+      '@capacitor/core': 7.6.8
+    optional: true
 
   chai@6.3.0: {}
 
@@ -4371,8 +4302,6 @@ snapshots:
 
   nanoid@3.3.20: {}
 
-  nanoid@5.1.16: {}
-
   nanoid@6.0.2: {}
 
   napi-windows-process-start-time@0.1.0:
@@ -4389,23 +4318,6 @@ snapshots:
 
   nostics@1.4.0: {}
 
-  nostr-signer-capacitor-plugin@0.0.5(@capacitor/core@7.6.8):
-    dependencies:
-      '@capacitor/core': 7.6.8
-    optional: true
-
-  nostr-tools@2.19.4(typescript@7.0.2):
-    dependencies:
-      '@noble/ciphers': 0.5.3
-      '@noble/curves': 1.2.0
-      '@noble/hashes': 1.3.1
-      '@scure/base': 1.1.1
-      '@scure/bip32': 1.3.1
-      '@scure/bip39': 1.2.1
-      nostr-wasm: 0.1.0
-    optionalDependencies:
-      typescript: 7.0.2
-
   nostr-tools@2.26.1(nostr-wasm@0.1.0)(typescript@7.0.2):
     dependencies:
       '@noble/ciphers': 2.1.1
@@ -4418,7 +4330,8 @@ snapshots:
       nostr-wasm: 0.1.0
       typescript: 7.0.2
 
-  nostr-wasm@0.1.0: {}
+  nostr-wasm@0.1.0:
+    optional: true
 
   nth-check@2.1.1:
     dependencies:
