@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Music Player</title>
   </head>
-  <body data-tab="playlist">
+  <body data-tab="playlist" data-lib="library">
     <svg width="0" height="0" aria-hidden="true" style="position: absolute">
       <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z" /></symbol>
       <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15L20 12z" /></symbol>
@@ -31,6 +31,12 @@
       </symbol>
       <symbol id="i-add" viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z" /></symbol>
       <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7z" /></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24">
+        <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" />
+      </symbol>
+      <symbol id="i-person" viewBox="0 0 24 24">
+        <path d="M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 20c0-4 3.6-6 8-6s8 2 8 6z" />
+      </symbol>
       <symbol id="i-disc" viewBox="0 0 24 24">
         <path
           d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 6.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"
@@ -60,6 +66,16 @@
               <span id="b-state" class="badge state" role="status">STOP</span>
               <span id="b-shuffle" class="badge flag">SHF</span>
               <span id="b-repeat" class="badge flag">RPT</span>
+              <button
+                id="fav-current"
+                class="star mini"
+                title="Favorite"
+                aria-label="Favorite current track"
+                aria-pressed="false"
+                hidden
+              >
+                <svg><use href="#i-star" /></svg>
+              </button>
             </div>
           </div>
         </div>
@@ -129,6 +145,9 @@
           Playlist <span id="pl-count" class="count">0</span>
         </button>
         <button id="tab-library" data-tab="library" aria-pressed="false">Library</button>
+        <button id="tab-favorites" data-tab="favorites" aria-pressed="false" title="Favorites" hidden>
+          <svg aria-hidden="true"><use href="#i-star" /></svg><span class="label">Favorites</span>
+        </button>
       </nav>
 
       <section id="playlist" class="panel" aria-label="Playlist">
@@ -144,11 +163,57 @@
       </section>
 
       <section id="library" class="panel" aria-label="Library">
+        <div id="lib-switch" class="seg" role="group" aria-label="Library view" hidden>
+          <button data-tab="library" aria-pressed="true">Browse</button>
+          <button data-tab="favorites" aria-pressed="false">
+            <svg aria-hidden="true"><use href="#i-star" /></svg>Favorites
+          </button>
+        </div>
+        <div id="lib-favs" class="view">
+          <div class="bar chips-bar">
+            <div id="fav-types" class="chips" role="group" aria-label="Favorite type">
+              <button data-type="all" aria-pressed="true">All</button>
+              <button data-type="artist" aria-pressed="false">Artists</button>
+              <button data-type="album" aria-pressed="false">Albums</button>
+              <button data-type="track" aria-pressed="false">Songs</button>
+            </div>
+            <button id="fav-play" class="ghost" title="Play all favorite songs">
+              <svg aria-hidden="true"><use href="#i-play" /></svg>Play all
+            </button>
+          </div>
+          <ol id="fav-items" class="list"></ol>
+          <p id="fav-empty" class="empty">No favorites yet. Star songs, albums and artists.</p>
+        </div>
         <div id="lib-browse" class="view">
           <div class="bar">
-            <input id="search" type="search" placeholder="Album or artist" aria-label="Find a release" />
+            <input
+              id="search"
+              type="search"
+              placeholder="Artist, album or song"
+              aria-label="Search artists, albums and songs"
+              title="Filters loaded releases; Enter searches the catalog relays"
+            />
+            <button
+              id="open-settings"
+              class="icon source"
+              title="Catalog source"
+              aria-label="Catalog source settings"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path
+                  d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.7a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1c.5.4 1.1.7 1.7 1l.4 2.7h4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"
+                  transform="translate(-1 0)"
+                />
+              </svg>
+              <span id="source-label" class="source-label"></span>
+            </button>
+          </div>
+          <div id="search-note" class="search-note" hidden>
+            <span id="search-text" role="status"></span>
+            <button id="search-action" class="ghost" hidden></button>
           </div>
           <div id="releases" class="list grid"></div>
+          <ul id="search-results" class="list search-results" aria-label="Search results" hidden></ul>
           <div class="foot">
             <span id="catalog-status" role="status"></span>
             <button id="more" class="ghost">Load releases</button>
@@ -162,8 +227,29 @@
             <div id="album-art" class="art" aria-hidden="true"><svg><use href="#i-disc" /></svg></div>
             <div class="album-meta">
               <strong id="album-title"></strong>
-              <span id="artist"></span>
+              <span class="artist-line"
+                ><span id="artist"></span
+                ><button
+                  id="fav-artist"
+                  class="star mini"
+                  title="Favorite"
+                  aria-label="Favorite artist"
+                  aria-pressed="false"
+                  hidden
+                >
+                  <svg><use href="#i-star" /></svg></button
+              ></span>
             </div>
+            <button
+              id="fav-album"
+              class="icon star"
+              title="Favorite"
+              aria-label="Favorite album"
+              aria-pressed="false"
+              hidden
+            >
+              <svg><use href="#i-star" /></svg>
+            </button>
           </div>
           <div class="bar actions">
             <button id="play-album" class="cta">

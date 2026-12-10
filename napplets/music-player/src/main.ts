@@ -31,6 +31,26 @@ import {
 } from './catalog';
 import { afterRemove, clock, move, nextIndex, prevIndex, type Order, type Repeat } from './queue';
 import { createVisualizer, VIS_MODES, type VisMode } from './visualizer';
+import {
+  albumFavorite,
+  artistFavorite,
+  favoriteKey,
+  favoriteStore,
+  listFavorites,
+  trackFavorite,
+  type Favorite,
+  type FavoriteType,
+} from './favorites';
+import {
+  createCatalogSource,
+  DEFAULT_SETTINGS,
+  describe as describeSource,
+  queryOptions,
+  type CatalogSettings,
+} from './catalog-source';
+import { createSettingsView } from './settings';
+import { matches, parseTerms } from './search';
+import { createSearchView } from './search-view';
 
 type Status = 'stopped' | 'loading' | 'buffering' | 'playing' | 'paused';
 interface Item {
@@ -47,7 +67,8 @@ const has = {
 };
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const btn = (id: string) => $<HTMLButtonElement>(id);
-const options = { relays: ['wss://relay.wavlake.com'], timeoutMs: 8000 };
+/** Catalog query options, updated in place when the catalog source changes. */
+const options: { relays?: string[]; timeoutMs: number } = queryOptions(DEFAULT_SETTINGS);
 const PAGE = 24;
 const name = (e?: CatalogEvent) => (e && tag(e, 'title')) || 'Untitled';
 
@@ -473,6 +494,7 @@ function renderDeck() {
   $('b-shuffle').classList.toggle('on', prefs.shuffle);
   $('b-repeat').classList.toggle('on', prefs.repeat !== 'off');
   $('b-repeat').textContent = prefs.repeat === 'one' ? 'RPT1' : 'RPT';
+  bindStar(btn('fav-current'), event ? trackFavorite(event) : null);
 
   const seek = $<HTMLInputElement>('seek');
   seek.max = String(length || 0);
@@ -527,6 +549,7 @@ function renderPlaylist() {
     const tools = document.createElement('span');
     tools.className = 'tools';
     tools.append(
+      starButton('Favorite song', trackFavorite(event)),
       iconButton('up', 'Move up', () => reorder(i, i - 1)),
       iconButton('down', 'Move down', () => reorder(i, i + 1)),
       iconButton('x', 'Remove', () => remove(i)),
@@ -620,10 +643,11 @@ function render() {
 /* ---------------------------------------------------------- library UI */
 
 function showReleases() {
-  const filter = $<HTMLInputElement>('search').value.trim().toLowerCase();
+  const filter = $<HTMLInputElement>('search').value.trim();
+  const terms = parseTerms(filter);
   const rows = Array.from(releases.values())
     .sort((a, b) => b.created_at - a.created_at)
-    .filter((e) => (name(e) + ' ' + tag(e, 'artist')).toLowerCase().includes(filter))
+    .filter((e) => matches(e, terms))
     .map((e) => {
       const row = document.createElement('button');
       row.className = 'release';
@@ -635,10 +659,27 @@ function showReleases() {
       return row;
     });
   $('releases').replaceChildren(...rows);
-  if (filter && !rows.length) $('releases').append(text('p', 'empty', 'No matching releases.'));
+  if (filter && !rows.length)
+    $('releases').append(
+      text('p', 'empty', `No matches in ${releases.size} loaded release${releases.size === 1 ? '' : 's'}.`),
+    );
 }
 
-async function browse() {
+/** Load the next page of releases; concurrent callers share one in-flight page. */
+let browsing: { version: number; page: Promise<number> } | undefined;
+function browse(): Promise<number> {
+  if (browsing?.version === catalogVersion) return browsing.page;
+  const entry = { version: catalogVersion, page: loadPage() };
+  browsing = entry;
+  void entry.page.finally(() => {
+    if (browsing === entry) browsing = undefined;
+  });
+  return entry.page;
+}
+
+/** One page of releases: its size, or -1 when it failed or the source changed meanwhile. */
+async function loadPage(): Promise<number> {
+  const version = catalogVersion;
   btn('more').disabled = true;
   $('catalog-status').textContent = 'Loading…';
   try {
@@ -646,17 +687,26 @@ async function browse() {
       [{ kinds: [34139], '#t': ['album'], limit: PAGE, ...(until === undefined ? {} : { until }) }],
       options,
     );
+    // The catalog source changed while this page was loading.
+    if (version !== catalogVersion) return -1;
     const page = result.events.map((r) => r.event);
     releases = newest([...releases.values(), ...page]);
     if (page.length) until = Math.min(...page.map((e) => e.created_at)) - 1;
     showReleases();
     btn('more').hidden = page.length < PAGE;
     btn('more').textContent = 'Load more';
-    $('catalog-status').textContent = releases.size ? `${releases.size} releases` : 'No releases returned.';
+    $('catalog-status').textContent = releases.size
+      ? `${releases.size} releases`
+      : options.relays
+        ? 'No releases on these relays.'
+        : 'No releases from shell relays.';
+    return page.length;
   } catch {
+    if (version !== catalogVersion) return -1;
     $('catalog-status').textContent = 'Could not load releases.';
     btn('more').textContent = 'Retry';
     btn('more').hidden = false;
+    return -1;
   } finally {
     btn('more').disabled = false;
   }
@@ -671,6 +721,8 @@ async function openAlbum(album: CatalogEvent) {
   $('lib-album').hidden = false;
   $('album-title').textContent = name(album);
   $('artist').textContent = tag(album, 'artist');
+  bindStar(btn('fav-album'), albumFavorite(album));
+  bindStar(btn('fav-artist'), artistFavorite(album));
   paintArt($('album-art'), artwork(album));
   $('tracks').replaceChildren();
   albumTracks = [];
@@ -704,7 +756,7 @@ async function openAlbum(album: CatalogEvent) {
       tools.className = 'tools';
       const add = iconButton('add', 'Add to playlist', () => track && enqueue([track]));
       add.disabled = !usable;
-      tools.append(add);
+      tools.append(starButton('Favorite song', track ? trackFavorite(track) : null), add);
       li.append(main, tools);
       $('tracks').append(li);
     });
@@ -734,12 +786,145 @@ function playAlbum(from: number) {
   enqueue(list, { replace: true, start: Math.max(0, target ? list.indexOf(target) : 0) });
 }
 
+/* ---------------------------------------------------------- favorites */
+
+// Favorites exist only when NAP-STORAGE does: without it every star stays hidden.
+const favs = favoriteStore({ get: storageGetItem, set: storageSetItem }, () => syncFavorites());
+let favType: FavoriteType | 'all' = 'all';
+
+function paintStar(b: HTMLButtonElement) {
+  const on = !!b.dataset.fav && favs.has(b.dataset.fav);
+  b.setAttribute('aria-pressed', String(on));
+  b.title = on ? 'Unfavorite' : 'Favorite';
+}
+/** Point a star button at an item (or disable it), keeping it hidden without storage. */
+function bindStar(b: HTMLButtonElement, item: Favorite | null) {
+  b.hidden = !has.storage;
+  b.disabled = !item;
+  b.dataset.fav = item ? favoriteKey(item) : '';
+  b.onclick = (event) => {
+    event.stopPropagation();
+    void toggleFav(item);
+  };
+  paintStar(b);
+}
+function starButton(label: string, item: Favorite | null) {
+  const b = iconButton('star', label, () => undefined);
+  b.classList.add('star');
+  bindStar(b, item);
+  return b;
+}
+async function toggleFav(item: Favorite | null) {
+  if (!item || !has.storage) return;
+  const adding = !favs.has(favoriteKey(item));
+  flash((await favs.toggle(item)) ? (adding ? 'FAV +' : 'FAV -') : 'ERR');
+  tick();
+}
+function syncFavorites() {
+  for (const b of document.querySelectorAll<HTMLButtonElement>('button[data-fav]')) paintStar(b);
+  renderFavorites();
+}
+
+function renderFavorites() {
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#fav-types button'))
+    b.setAttribute('aria-pressed', String(b.dataset.type === favType));
+  const songs = listFavorites(favs.items, 'track').flatMap((i) => (i.type === 'track' ? [i.event] : []));
+  btn('fav-play').hidden = favType === 'artist' || favType === 'album';
+  btn('fav-play').disabled = !has.media || !songs.some((e) => playable(e));
+  const rows = listFavorites(favs.items, favType).map((item) => {
+    const li = document.createElement('li');
+    li.className = 'row';
+    const main = document.createElement('button');
+    main.className = 'main';
+    const num = document.createElement('span');
+    num.className = 'num';
+    const tools = document.createElement('span');
+    tools.className = 'tools';
+    if (item.type === 'track') {
+      const event = item.event;
+      num.append(icon('play'));
+      main.append(
+        num,
+        text('span', 'title', name(event)),
+        text('span', 'sub', tag(event, 'artist')),
+        text('span', 'dur', duration(event) ? clock(duration(event)) : ''),
+      );
+      main.title = 'Play';
+      main.disabled = !has.media || !playable(event);
+      main.onclick = () => enqueue([event], { start: 0 });
+      const add = iconButton('add', 'Add to playlist', () => enqueue([event]));
+      add.disabled = !playable(event);
+      tools.append(add);
+    } else if (item.type === 'album') {
+      num.append(icon('disc'));
+      main.append(num, text('span', 'title', name(item.event)), text('span', 'sub', tag(item.event, 'artist')));
+      main.title = 'Open album';
+      main.onclick = () => openFavoriteAlbum(item.event, item.id);
+    } else {
+      num.append(icon('person'));
+      main.append(num, text('span', 'title', item.name), text('span', 'sub', 'Artist'));
+      main.title = 'Show releases';
+      main.onclick = () => showArtistReleases(item.id, item.name);
+    }
+    tools.append(starButton(item.type === 'track' ? 'Favorite song' : 'Favorite ' + item.type, item));
+    li.append(main, tools);
+    return li;
+  });
+  $('fav-items').replaceChildren(...rows);
+  $('fav-empty').hidden = !!rows.length;
+  $('fav-empty').textContent =
+    {
+      all: 'No favorites yet. Star songs, albums and artists.',
+      artist: 'No favorite artists yet.',
+      album: 'No favorite albums yet.',
+      track: 'No favorite songs yet.',
+    }[favType];
+}
+
+/** Open a stored album at once, then swap in a newer version if the relay has one. */
+function openFavoriteAlbum(stored: CatalogEvent, id: string) {
+  showTab('library');
+  void openAlbum(stored);
+  if (!has.outbox) return;
+  const [, author, ...d] = id.split(':');
+  void outbox
+    .query([{ kinds: [34139], authors: [author!], '#d': [d.join(':')] }], options)
+    .then((result) => {
+      const fresh = newest([stored, ...result.events.map((r) => r.event)]).get(id);
+      if (fresh && fresh !== stored && openRelease === stored) void openAlbum(fresh);
+    })
+    .catch(() => undefined);
+}
+
+/** Filter the release browser to one artist, pulling that artist's releases in too. */
+function showArtistReleases(pubkey: string, artist: string) {
+  showTab('library');
+  if (!$('lib-album').hidden) btn('back').click();
+  $<HTMLInputElement>('search').value = artist;
+  searchView.dismiss();
+  showReleases();
+  if (!has.outbox) return;
+  void outbox
+    .query([{ kinds: [34139], authors: [pubkey], '#t': ['album'] }], options)
+    .then((result) => {
+      releases = newest([...releases.values(), ...result.events.map((r) => r.event)]);
+      showReleases();
+    })
+    .catch(() => undefined);
+}
+
 /* -------------------------------------------------------------- layout */
 
-function showTab(tab: 'playlist' | 'library') {
-  document.body.dataset.tab = tab;
+type Tab = 'playlist' | 'library' | 'favorites';
+function showTab(tab: Tab) {
+  if (tab === 'favorites' && !has.storage) tab = 'library';
+  if (tab !== 'playlist') document.body.dataset.lib = tab;
+  document.body.dataset.tab = tab === 'playlist' ? 'playlist' : 'library';
+  const shown = tab === 'playlist' ? 'playlist' : document.body.dataset.lib;
   for (const b of document.querySelectorAll<HTMLButtonElement>('#tabs button'))
-    b.setAttribute('aria-pressed', String(b.dataset.tab === tab));
+    b.setAttribute('aria-pressed', String(b.dataset.tab === shown));
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#lib-switch button'))
+    b.setAttribute('aria-pressed', String(b.dataset.tab === document.body.dataset.lib));
 }
 
 /* -------------------------------------------------------------- wiring */
@@ -799,12 +984,41 @@ volumeInput.oninput = () => {
   tick();
   save();
 };
-for (const b of document.querySelectorAll<HTMLButtonElement>('#tabs button'))
-  b.onclick = () => showTab(b.dataset.tab === 'library' ? 'library' : 'playlist');
+for (const b of document.querySelectorAll<HTMLButtonElement>('#tabs button, #lib-switch button'))
+  b.onclick = () =>
+    showTab(b.dataset.tab === 'library' || b.dataset.tab === 'favorites' ? b.dataset.tab : 'playlist');
+for (const b of document.querySelectorAll<HTMLButtonElement>('#fav-types button'))
+  b.onclick = () => {
+    const type = b.dataset.type;
+    favType = type === 'artist' || type === 'album' || type === 'track' ? type : 'all';
+    renderFavorites();
+  };
+btn('fav-play').onclick = () =>
+  enqueue(
+    listFavorites(favs.items, 'track').flatMap((i) => (i.type === 'track' ? [i.event] : [])),
+    { replace: true, start: 0 },
+  );
 $('pl-filter').oninput = renderPlaylist;
 btn('pl-clear').onclick = clearPlaylist;
 btn('more').onclick = () => void browse();
-$('search').oninput = showReleases;
+const searchView = createSearchView({
+  options,
+  version: () => catalogVersion,
+  releases: () => releases.values(),
+  loadMore: browse,
+  canLoadMore: () => has.outbox && !btn('more').hidden,
+  showReleases,
+  openAlbum: (event) => void openAlbum(event),
+  showArtist: showArtistReleases,
+  play: (event) => enqueue([event], { start: 0 }),
+  enqueue: (event) => enqueue([event]),
+  canPlay: () => has.media,
+  icon,
+  iconButton,
+  starButton,
+  text,
+});
+$('search').oninput = searchView.onInput;
 btn('back').onclick = () => {
   ++albumVersion;
   closeArtistDetails?.();
@@ -832,6 +1046,7 @@ document.addEventListener('keydown', (event) => {
     r: () => btn('repeat').click(),
     l: () => showTab('library'),
     p: () => showTab('playlist'),
+    f: () => btn('fav-current').click(),
   };
   const key = event.key.toLowerCase();
   if (keys[key]) {
@@ -877,7 +1092,41 @@ void restore().then(() => {
   vis.setMode(prefs.vis);
   render();
 });
-if (has.outbox) void browse();
+$('tab-favorites').hidden = !has.storage;
+$('lib-switch').hidden = !has.storage;
+renderFavorites();
+if (has.storage) void favs.load().catch(() => undefined);
+/* Catalog source: in-napplet choice (NAP-STORAGE) > shell NAP-CONFIG > Wavlake default. */
+let catalogVersion = 0;
+function applySource(settings: CatalogSettings) {
+  delete options.relays;
+  Object.assign(options, queryOptions(settings, options.timeoutMs));
+  $('source-label').textContent = describeSource(settings);
+  btn('open-settings').title = 'Catalog source: ' + describeSource(settings);
+}
+const catalogSource = createCatalogSource((settings) => {
+  applySource(settings);
+  // Start the catalog over from the new source.
+  ++catalogVersion;
+  releases = new Map();
+  until = undefined;
+  if (!$('lib-album').hidden) btn('back').click();
+  showReleases();
+  if (has.outbox) void browse();
+  searchView.refresh();
+});
+const settingsView = createSettingsView(catalogSource);
+btn('open-settings').onclick = () => settingsView.open();
+btn('open-settings').hidden = !has.outbox;
+window.addEventListener('pagehide', () => catalogSource.close());
+if (has.outbox)
+  void catalogSource
+    .load()
+    .catch(() => DEFAULT_SETTINGS)
+    .then((settings) => {
+      applySource(settings);
+      return browse();
+    });
 else {
   btn('more').hidden = true;
   $('catalog-status').textContent = 'Open in a shell with catalog access.';
