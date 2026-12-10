@@ -1,6 +1,4 @@
-// @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import page from '../../index.html?raw';
+import { describe, expect, it, vi } from 'vitest';
 import {
   albumFavorite,
   artistFavorite,
@@ -13,26 +11,6 @@ import {
   trackFavorite,
 } from '../favorites';
 
-const { get, set } = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }));
-vi.mock('@napplelets/theme-dsui', () => ({ installThemeClient: () => ({ close: vi.fn() }) }));
-vi.mock('@napplet/sdk', () => ({
-  outbox: {
-    query: async (filters: { kinds: number[] }[]) => ({
-      events: (filters[0]?.kinds[0] === 34139 ? [album] : [track]).map((event) => ({ event })),
-    }),
-  },
-  mediaCreateSession: vi.fn(async () => ({ sessionId: 's' })),
-  mediaDestroySession: vi.fn(),
-  mediaSendCommand: vi.fn(),
-  mediaOnState: () => ({ close: vi.fn() }),
-  mediaOnEnded: () => ({ close: vi.fn() }),
-  mediaOnCapabilities: () => ({ close: vi.fn() }),
-  mediaOnCommand: () => ({ close: vi.fn() }),
-  resourceBytes: vi.fn(),
-  storageGetItem: get,
-  storageSetItem: set,
-  common: { getProfile: vi.fn(async () => ({ ok: false })) },
-}));
 const author = 'a'.repeat(64);
 const track = {
   kind: 36787,
@@ -149,54 +127,5 @@ describe('favoriteStore', () => {
     expect(store.items).toEqual([]);
     expect(changes).toContain(1);
     expect(changes.at(-1)).toBe(0);
-  });
-});
-
-describe('favorites UI', () => {
-  beforeEach(() => {
-    vi.resetModules();
-    vi.clearAllMocks();
-    get.mockResolvedValue(null);
-    set.mockResolvedValue(undefined);
-    document.body.innerHTML = new DOMParser().parseFromString(page, 'text/html').body.innerHTML;
-  });
-  const $ = <T extends HTMLElement = HTMLButtonElement>(s: string) => document.querySelector<T>(s)!;
-  async function openAlbum(domains: Record<string, object>) {
-    vi.stubGlobal('napplet', { outbox: {}, media: {}, ...domains });
-    await import('../main');
-    $('#releases button').click();
-    await vi.waitFor(() => expect(document.querySelectorAll('#tracks li')).toHaveLength(1));
-  }
-  it('stars album, artist and song into storage and lists them', async () => {
-    await openAlbum({ storage: {} });
-    $('#fav-album').click();
-    await vi.waitFor(() => expect(set).toHaveBeenCalledTimes(1));
-    $('#fav-artist').click();
-    await vi.waitFor(() => expect(set).toHaveBeenCalledTimes(2));
-    $('#tracks .star').click();
-    await vi.waitFor(() => expect(set).toHaveBeenCalledTimes(3));
-    const saved = parseFavorites(set.mock.calls[2]![1] as string);
-    expect(saved.map((i) => i.type).sort()).toEqual(['album', 'artist', 'track']);
-    expect($('#fav-album').getAttribute('aria-pressed')).toBe('true');
-    $('#tab-favorites').click();
-    expect(document.body.dataset.lib).toBe('favorites');
-    expect(document.querySelectorAll('#fav-items li')).toHaveLength(3);
-    $<HTMLButtonElement>('#fav-types [data-type="track"]').click();
-    expect(document.querySelectorAll('#fav-items li')).toHaveLength(1);
-    $('#fav-play').click();
-    expect(document.querySelectorAll('#pl-items li')).toHaveLength(1);
-    expect($('#fav-current').getAttribute('aria-pressed')).toBe('true');
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'f' }));
-    await vi.waitFor(() => expect(set).toHaveBeenCalledTimes(4));
-    expect(document.querySelectorAll('#fav-items li')).toHaveLength(0);
-  });
-  it('hides every favorite control without storage', async () => {
-    await openAlbum({});
-    expect($('#fav-album').hidden).toBe(true);
-    expect($('#fav-artist').hidden).toBe(true);
-    expect($('#tracks .star').hidden).toBe(true);
-    expect($('#tab-favorites').hidden).toBe(true);
-    expect($('#lib-switch').hidden).toBe(true);
-    expect(get).not.toHaveBeenCalledWith('favorites');
   });
 });

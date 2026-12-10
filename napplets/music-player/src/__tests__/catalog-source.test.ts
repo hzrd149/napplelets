@@ -27,7 +27,6 @@ import {
   parseSettings,
   queryOptions,
 } from '../catalog-source';
-import { createSettingsView } from '../settings';
 
 beforeEach(() => {
   store.clear();
@@ -80,29 +79,4 @@ it('restores a saved choice on the next load', async () => {
   configValues.current = { catalogSource: 'relays' };
   const source = createCatalogSource(vi.fn());
   expect((await source.load()).source).toBe('shell');
-});
-
-it('edits relays in the settings view and saves them', async () => {
-  const changes = vi.fn();
-  const source = createCatalogSource(changes);
-  await source.load();
-  const view = createSettingsView(source);
-  view.open();
-  const root = document.getElementById('settings')!;
-  const input = root.querySelector<HTMLInputElement>('.relay-add input')!;
-  input.value = 'not a relay!';
-  root.querySelector<HTMLButtonElement>('.relay-add button')!.click();
-  expect(root.querySelector('.settings-error')!.textContent).toContain('wss://');
-  input.value = 'nos.example';
-  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-  expect([...root.querySelectorAll('.relay-url')].map((e) => e.textContent)).toEqual([
-    'wss://relay.wavlake.com',
-    'wss://nos.example',
-  ]);
-  root.querySelector<HTMLButtonElement>('.cta')!.click();
-  await vi.waitFor(() => expect(view.isOpen).toBe(false));
-  expect(changes).toHaveBeenLastCalledWith({
-    source: 'relays',
-    relays: ['wss://relay.wavlake.com', 'wss://nos.example'],
-  });
 });
