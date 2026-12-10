@@ -9,7 +9,7 @@ interface Props {
   class?: string;
 }
 
-/** Copy a deep link to an album, track or artist; disabled when the item has no address. */
+/** Open the share sheet for an album, track or artist; disabled when the item has no address. */
 export function ShareButton({ target, label, id, class: className = 'icon share' }: Props) {
   const share = useShare();
   return (
@@ -21,7 +21,7 @@ export function ShareButton({ target, label, id, class: className = 'icon share'
       disabled={!target}
       onClick={(event) => {
         event.stopPropagation();
-        void share(target);
+        share(target);
       }}
     >
       <Icon name="share" />

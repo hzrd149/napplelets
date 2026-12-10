@@ -56,6 +56,13 @@ beforeEach(() => {
   writeText.mockResolvedValue(undefined);
 });
 
+/** Click a share button, then pick what to copy once the sheet's links are ready. */
+async function shareVia(button: string, choice: 'nostr' | 'intent' = 'nostr') {
+  fireEvent.click($(button));
+  await waitFor(() => expect($(`#share-${choice}`).disabled).toBe(false));
+  fireEvent.click($(`#share-${choice}`));
+}
+
 async function openAlbum(domains: Record<string, object> = {}) {
   const app = renderApp({ outbox: {}, media: {}, ...domains });
   // renderApp stubs globals; the clipboard is stubbed after it.
@@ -66,9 +73,9 @@ async function openAlbum(domains: Record<string, object> = {}) {
   return app;
 }
 
-it('puts a share button on release cards, album and artist headers and track rows', async () => {
+it('puts a share button on album and artist headers and track rows, not on release cards', async () => {
   await openAlbum();
-  expect($$('#releases .card-share')).toHaveLength(1);
+  expect($$('#releases .share')).toHaveLength(0);
   expect($('#share-album').disabled).toBe(false);
   expect($('#share-artist').disabled).toBe(false);
   expect($$('#tracks .share')).toHaveLength(1);
@@ -81,9 +88,24 @@ it('puts a share button on release cards, album and artist headers and track row
   expect($('#share-current').disabled).toBe(true);
 });
 
+it('asks what to copy, naming the shared item', async () => {
+  await openAlbum();
+  fireEvent.click($('#share-album'));
+  await waitFor(() => expect($('#share-field')).not.toBeNull());
+  expect($('#share-title').textContent).toBe('Share album');
+  expect($('#share-nostr').textContent).toContain('Nostr album address');
+  expect($('#share-intent').textContent).toContain('Napplet link');
+  await waitFor(() => expect($('#share-intent').textContent).toContain('napplet:music-player/open?address=naddr1'));
+  expect(writeText).not.toHaveBeenCalled();
+  fireEvent.keyDown($('#share-nostr'), { key: 'Escape' });
+  await waitFor(() => expect($('#share-field')).toBeNull());
+  fireEvent.click($('#tracks .share'));
+  await waitFor(() => expect($('#share-title').textContent).toBe('Share song'));
+});
+
 it('copies an naddr for the album (catalog relay hint) and flashes COPIED', async () => {
   const { services } = await openAlbum();
-  fireEvent.click($('#share-album'));
+  await shareVia('#share-album');
   await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
   expect(decodeNip19(writeText.mock.calls[0]![0])).toEqual({
     type: 'naddr',
@@ -99,10 +121,10 @@ it('copies an naddr for the album (catalog relay hint) and flashes COPIED', asyn
 it('copies an nprofile for the artist and an naddr for a song, via NAP-COMMON when present', async () => {
   encode.mockImplementation(async (input: { type: string }) => ({ ok: true, value: input.type + '1shell' }));
   await openAlbum({ common: {} });
-  fireEvent.click($('#share-artist'));
+  await shareVia('#share-artist');
   await waitFor(() => expect(writeText).toHaveBeenLastCalledWith('nprofile1shell'));
   expect(encode).toHaveBeenLastCalledWith({ type: 'nprofile', pubkey: author, relays: ['wss://relay.wavlake.com'] });
-  fireEvent.click($('#tracks .share'));
+  await shareVia('#tracks .share');
   await waitFor(() => expect(writeText).toHaveBeenLastCalledWith('naddr1shell'));
   expect(encode).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'naddr', kind: 36787, identifier: 'song' }));
 });
@@ -110,8 +132,8 @@ it('copies an nprofile for the artist and an naddr for a song, via NAP-COMMON wh
 it('opens a selected manual-copy field when the clipboard is refused, closed by Escape', async () => {
   writeText.mockRejectedValue(new DOMException('denied', 'NotAllowedError'));
   await openAlbum();
-  fireEvent.click($('#share-album'));
-  await waitFor(() => expect($('#share-field')).not.toBeNull());
+  await shareVia('#share-album');
+  await waitFor(() => expect($('#share-value')).not.toBeNull());
   const input = $<HTMLInputElement>('#share-value');
   expect(input.readOnly).toBe(true);
   expect(decodeNip19(input.value)).toMatchObject({ type: 'naddr', identifier: 'rel' });
@@ -128,7 +150,19 @@ it('shares the current track from the deck once something plays', async () => {
   fireEvent.click($('#play-album'));
   await waitFor(() => expect($('#share-current').disabled).toBe(false));
   expect($$('#pl-items .share')).toHaveLength(1);
-  fireEvent.click($('#share-current'));
+  await shareVia('#share-current');
   await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
   expect(decodeNip19(writeText.mock.calls[0]![0])).toMatchObject({ kind: 36787, identifier: 'song' });
+});
+
+it('copies a napplet intent link that opens the item in the player', async () => {
+  const { services } = await openAlbum();
+  await shareVia('#share-artist', 'intent');
+  await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+  const link = writeText.mock.calls[0]![0] as string;
+  expect(link.startsWith('napplet:music-player/open?pubkey=nprofile1')).toBe(true);
+  const pubkey = new URLSearchParams(link.split('?')[1]).get('pubkey')!;
+  expect(decodeNip19(pubkey)).toEqual({ type: 'nprofile', pubkey: author, relays: ['wss://relay.wavlake.com'] });
+  await waitFor(() => expect(services.player.get().flash).toBe('COPIED'));
+  expect($('#share-field')).toBeNull();
 });

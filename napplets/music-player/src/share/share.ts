@@ -1,5 +1,6 @@
 import { commonEncodeNip19, type CommonNip19EncodeInput } from '@napplet/sdk';
 import { runtimeHasDomain } from '../domain-availability';
+import { OPEN_CONVENTION } from './intents';
 import { encodeNaddr, encodeNprofile } from './nip19';
 import { ALBUM_KIND, TRACK_KIND, targetAddress, type MusicTarget } from './target';
 
@@ -40,6 +41,26 @@ export async function shareString(entity: MusicTarget): Promise<string> {
     }
   }
   return encodeLocally(input) ?? (entity.kind === 'artist' ? entity.pubkey : targetAddress(entity));
+}
+
+/**
+ * A `napplet:music-player/open?…` intent link in query shorthand that opens
+ * `entity` in this player for whoever follows it. `nostr` is the entity's
+ * {@link shareString}; a plain coordinate or hex pubkey carries no relay hints
+ * of its own, so the hints then go in a `relays` parameter.
+ */
+export function intentLink(entity: MusicTarget, nostr: string): string {
+  const field = entity.kind === 'artist' ? 'pubkey' : 'address';
+  let query = `${field}=${encodeURIComponent(nostr)}`;
+  const relays = entity.relays.slice(0, SHARE_RELAY_LIMIT);
+  if (!/^n(addr|profile)1/.test(nostr) && relays.length) query += `&relays=${encodeURIComponent(relays.join(','))}`;
+  return `${OPEN_CONVENTION}?${query}`;
+}
+
+/** Both share forms for one entity: its NIP-19 address and its intent link. Never rejects. */
+export async function shareLinks(entity: MusicTarget): Promise<{ nostr: string; intent: string }> {
+  const nostr = await shareString(entity);
+  return { nostr, intent: intentLink(entity, nostr) };
 }
 
 /**

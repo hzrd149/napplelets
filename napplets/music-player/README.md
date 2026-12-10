@@ -113,10 +113,21 @@ the `{ uri, payload }` pair for these calls.
 
 ### Sharing from the UI
 
-Every favorite star has a share button right after it: the album and artist in
-the album header, the current track on the deck, and album track rows,
-playlist rows, search results and favorites rows. Release cards in the browser
-have one too. The button copies a NIP-19 reference:
+Items are shared once they are opened, not from lists: a share button sits
+right after the favorite star for the album and artist in the album header,
+the current track on the deck, and album track rows and playlist rows. Release
+cards, search results and favorites rows have none. The button opens a small "Share album / song / artist" sheet
+that asks what to copy:
+
+- **Nostr address**: the NIP-19 reference, for posting in notes or other
+  Nostr clients.
+- **Napplet link**: an intent link in query shorthand,
+  `napplet:music-player/open?address=naddr1…` (or `?pubkey=nprofile1…` for an
+  artist), that another user's shell can follow to open the item in this
+  player. When encoding falls back to a plain coordinate or hex pubkey, the
+  relay hints go in a comma-separated `relays` parameter.
+
+The Nostr address is:
 
 - `naddr` for albums (kind 34139) and tracks (kind 36787), `nprofile` for
   artists. Albums and tracks are addressable events, so `naddr` is the right
@@ -127,9 +138,10 @@ have one too. The button copies a NIP-19 reference:
   the local encoder otherwise.
 
 `navigator.clipboard.writeText` only works when the shell's iframe grants
-`clipboard-write`. On success the display flashes `COPIED`; when the clipboard
-is missing or refused, a small "Copy link" sheet opens with the value in a
-selected read-only field for Ctrl+C (Escape or the close button dismisses it).
+`clipboard-write`. On success the display flashes `COPIED` and the sheet
+closes; when the clipboard is missing or refused, the chosen value appears in
+the sheet in a selected read-only field for Ctrl+C (Escape, the close button or
+a click outside dismisses it).
 
 ### What needs the shell
 

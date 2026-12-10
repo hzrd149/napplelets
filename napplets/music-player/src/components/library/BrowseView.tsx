@@ -7,8 +7,6 @@ import { useNav } from '../../nav';
 import { matches, parseTerms } from '../../search';
 import { Art } from '../Art';
 import { SearchResults } from './SearchResults';
-import { ShareButton } from '../ShareButton';
-import { targetFromEvent } from '../../share/target';
 
 function ReleaseCard({ release }: { release: CatalogEvent }) {
   const nav = useNav();
@@ -21,7 +19,6 @@ function ReleaseCard({ release }: { release: CatalogEvent }) {
           <span class="sub">{tag(release, 'artist')}</span>
         </span>
       </button>
-      <ShareButton class="icon share card-share" label="Copy album link" target={targetFromEvent(release)} />
     </div>
   );
 }

@@ -765,10 +765,15 @@ input[type='range']::-moz-range-thumb {
   border-color: color-mix(in oklab, var(--line) 50%, transparent);
 }
 .release .art {
+  flex: none;
   width: 36px;
 }
+/* .title/.sub carry grid-area names from the track row; name the same areas
+   here so the album and artist stack instead of sharing one implicit cell. */
 .release .meta {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'title' 'sub';
   min-width: 0;
 }
 .release .title {
@@ -862,23 +867,29 @@ input[type='range']::-moz-range-thumb {
 .release-card > .release {
   flex: 1 1 auto;
 }
-.card-share {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 24px;
-  min-height: 24px;
-  opacity: 0;
-  transition: opacity 0.12s;
+.share-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 6px;
 }
-.release-card:hover .card-share,
-.release-card:focus-within .card-share {
-  opacity: 1;
+.share-choice {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px;
+  text-align: left;
+  border: 1px solid var(--line);
+  box-shadow: none;
 }
-@media (hover: none) {
-  .card-share {
-    opacity: 1;
-  }
+.share-choice[aria-pressed='true'] {
+  border-color: var(--neon);
+}
+.share-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dim);
+  font: 11px var(--mono);
 }
 .share-field input {
   width: 100%;

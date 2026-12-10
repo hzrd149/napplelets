@@ -10,7 +10,7 @@ vi.mock('@napplet/sdk', () => ({
   commonEncodeNip19: encode,
 }));
 import { decodeNip19 } from '../share/nip19';
-import { copyText, encodeInput, shareString } from '../share/share';
+import { copyText, encodeInput, intentLink, shareString } from '../share/share';
 import type { MusicTarget } from '../share/target';
 
 const PK = 'e'.repeat(64);
@@ -87,4 +87,17 @@ it('copies through navigator.clipboard and reports manual on absence or rejectio
 
   vi.stubGlobal('navigator', {});
   expect(await copyText('naddr1x')).toBe('manual');
+});
+
+it('builds intent links in query shorthand that parse back to the target', () => {
+  const album: MusicTarget = { kind: 'album', pubkey: PK, d: 'rel', relays: ['wss://a.example', 'wss://b.example', 'wss://c.example'] };
+  expect(intentLink(album, 'naddr1xyz')).toBe('napplet:music-player/open?address=naddr1xyz');
+  expect(intentLink({ kind: 'artist', pubkey: PK, relays: [] }, 'nprofile1xyz')).toBe('napplet:music-player/open?pubkey=nprofile1xyz');
+  // A plain coordinate has no hints of its own, so they travel as `relays`.
+  const coord = `34139:${PK}:a b`;
+  const link = intentLink(album, coord);
+  const query = new URLSearchParams(link.split('?')[1]);
+  expect(link.startsWith('napplet:music-player/open?address=')).toBe(true);
+  expect(query.get('address')).toBe(coord);
+  expect(query.get('relays')).toBe('wss://a.example,wss://b.example');
 });

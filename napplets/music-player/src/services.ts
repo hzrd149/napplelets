@@ -27,6 +27,7 @@ import { createReleases, type OutboxQuery } from './state/releases';
 import { createSearch } from './state/search';
 import { createStore } from './state/store';
 import { createDeepLinks } from './share/deep-link';
+import type { MusicTarget } from './share/target';
 
 export interface Domains {
   media: boolean;
@@ -110,8 +111,11 @@ export function createServices() {
 
   /** Settles once the catalog source is applied and the stored playlist is back; deep links wait for it. */
   let linksReady: Promise<unknown> = Promise.resolve();
-  /** The manual-copy field for a share the clipboard refused (null when closed). */
-  const shareField = createStore<{ value: string | null }>({ value: null });
+  /**
+   * The share sheet: the item being shared (null when closed) and, once the
+   * clipboard refused a copy, the chosen value shown for copying by hand.
+   */
+  const shareSheet = createStore<{ target: MusicTarget | null; manual: string | null }>({ target: null, manual: null });
   const links = createDeepLinks({
     catalog,
     engine,
@@ -158,7 +162,7 @@ export function createServices() {
     art,
     portraits,
     links,
-    shareField,
+    shareSheet,
     start,
     /** Write pending state and release every session, subscription, timer and URL. */
     dispose() {

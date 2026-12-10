@@ -4,7 +4,7 @@ import { Deck } from './components/deck/Deck';
 import { LibraryPanel } from './components/library/LibraryPanel';
 import { PlaylistPanel } from './components/playlist/PlaylistPanel';
 import { SettingsDialog } from './components/SettingsDialog';
-import { ShareField } from './components/ShareField';
+import { ShareSheet } from './components/ShareSheet';
 import { Tabs } from './components/Tabs';
 import { ServicesContext } from './context';
 import { favoriteKey, trackFavorite } from './favorites';
@@ -152,7 +152,7 @@ export function App({ services, restored }: Props) {
         <PlaylistPanel />
         <LibraryPanel lib={lib} onSettings={() => setSettings(true)} />
         {settings && <SettingsDialog source={catalogSource} onClose={() => setSettings(false)} />}
-        <ShareField />
+        <ShareSheet />
       </NavContext.Provider>
     </ServicesContext.Provider>
   );
