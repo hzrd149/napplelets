@@ -295,11 +295,12 @@ export function createPlaybackEngine(
     toggle: () => (isActive(state()) ? pausePressed() : playPressed()),
     stop,
     seek,
-    /** Seek relative to the live position, clamped to the track. */
-    seekBy(delta: number) {
+    /** Seek relative to the live position, clamped to the track; false when seeking is unavailable. */
+    seekBy(delta: number): boolean {
       const { length } = state();
-      if (!can(state(), 'seek') || !length) return;
+      if (!can(state(), 'seek') || !length) return false;
       seek(Math.min(length, Math.max(0, livePosition() + delta)));
+      return true;
     },
     livePosition,
     flash,

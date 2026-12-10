@@ -93,6 +93,8 @@ export function createReleases(query: OutboxQuery, hasOutbox: boolean) {
       return entry.page;
     },
     canLoadMore: () => hasOutbox && !store.get().more.hidden,
+    /** Any catalog query against the current source. */
+    query: (filters: Filter[]) => query(filters, options),
     /** Point queries at a source without restarting (first load). */
     apply(settings: CatalogSettings) {
       delete options.relays;
