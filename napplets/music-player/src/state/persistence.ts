@@ -18,7 +18,8 @@ export function parsePrefs(raw: string | null | undefined): Partial<Prefs> {
   if (typeof stored.volume === 'number' && Number.isFinite(stored.volume))
     out.volume = Math.min(1, Math.max(0, stored.volume));
   if (typeof stored.shuffle === 'boolean') out.shuffle = stored.shuffle;
-  if (stored.repeat === 'off' || stored.repeat === 'all' || stored.repeat === 'one') out.repeat = stored.repeat;
+  if (stored.repeat === 'off' || stored.repeat === 'all' || stored.repeat === 'one')
+    out.repeat = stored.repeat;
   if (VIS_MODES.includes(stored.vis as VisMode)) out.vis = stored.vis as VisMode;
   if (typeof stored.remaining === 'boolean') out.remaining = stored.remaining;
   return out;
@@ -27,9 +28,14 @@ export function parsePrefs(raw: string | null | undefined): Partial<Prefs> {
 /** Validated playlist from storage: playable events plus an in-range cursor. */
 export function parsePlaylist(raw: string | null | undefined) {
   const saved = JSON.parse(raw ?? '{}') as { current?: unknown; list?: unknown } | null;
-  const list = Array.isArray(saved?.list) ? saved.list.filter(isCatalogEvent).filter((e) => playable(e)) : [];
+  const list = Array.isArray(saved?.list)
+    ? saved.list.filter(isCatalogEvent).filter((e) => playable(e))
+    : [];
   const index = Number(saved?.current);
-  return { list, current: Number.isInteger(index) && index >= 0 && index < list.length ? index : -1 };
+  return {
+    list,
+    current: Number.isInteger(index) && index >= 0 && index < list.length ? index : -1,
+  };
 }
 
 /**
@@ -61,7 +67,8 @@ export function createPersistence(store: Store<PlayerState>, io: StorageIO | nul
 
   const unsubscribe = store.subscribe(() => {
     const s = store.get();
-    if (s.prefs === last.prefs && s.playlist === last.playlist && s.current === last.current) return;
+    if (s.prefs === last.prefs && s.playlist === last.playlist && s.current === last.current)
+      return;
     last = s;
     if (!io) return;
     dirty = true;
@@ -86,7 +93,9 @@ export function createPersistence(store: Store<PlayerState>, io: StorageIO | nul
       const s = store.get();
       // Prefs the user already changed (anything off its default) beat stored ones.
       const touched = Object.fromEntries(
-        Object.entries(s.prefs).filter(([key, value]) => DEFAULT_PREFS[key as keyof Prefs] !== value),
+        Object.entries(s.prefs).filter(
+          ([key, value]) => DEFAULT_PREFS[key as keyof Prefs] !== value,
+        ),
       );
       const usePlaylist = !s.playlist.length && saved.list.length > 0;
       last = {

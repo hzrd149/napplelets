@@ -1,4 +1,4 @@
-import { duration, playable, tag } from '../../catalog';
+import { duration, playable, tag, titleOf } from '../../catalog';
 import { useServices } from '../../context';
 import { albumFavorite, artistFavorite, trackFavorite } from '../../favorites';
 import { useNav } from '../../nav';
@@ -41,7 +41,7 @@ export function SearchResults({ groups }: { groups: SearchGroups }) {
         <TrackRow
           key={e.id}
           num={<Icon name="disc" />}
-          title={tag(e, 'title') || 'Untitled'}
+          title={titleOf(e)}
           sub={tag(e, 'artist')}
           hint="Open album"
           onOpen={() => nav.openAlbum(e)}
@@ -55,7 +55,7 @@ export function SearchResults({ groups }: { groups: SearchGroups }) {
           <TrackRow
             key={e.id}
             num={<Icon name="play" />}
-            title={tag(e, 'title') || 'Untitled'}
+            title={titleOf(e)}
             sub={[tag(e, 'artist'), tag(e, 'album')].filter(Boolean).join(' · ')}
             dur={seconds ? clock(seconds) : ''}
             hint="Play"
@@ -63,7 +63,12 @@ export function SearchResults({ groups }: { groups: SearchGroups }) {
             onOpen={() => engine.enqueue([e], { start: 0 })}
             tools={
               <>
-                <IconButton icon="add" label="Add to playlist" disabled={!playable(e)} onClick={() => engine.enqueue([e])} />
+                <IconButton
+                  icon="add"
+                  label="Add to playlist"
+                  disabled={!playable(e)}
+                  onClick={() => engine.enqueue([e])}
+                />
                 <StarButton label="Favorite song" item={trackFavorite(e)} />
               </>
             }

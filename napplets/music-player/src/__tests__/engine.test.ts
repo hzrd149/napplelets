@@ -21,7 +21,9 @@ function setup() {
   const states: ((s: { status: string; reason?: string }) => void)[] = [];
   const caps: ((a: readonly string[]) => void)[] = [];
   const media = {
-    mediaCreateSession: vi.fn(async () => ({ sessionId: 's' + media.mediaCreateSession.mock.calls.length })),
+    mediaCreateSession: vi.fn(async () => ({
+      sessionId: 's' + media.mediaCreateSession.mock.calls.length,
+    })),
     mediaDestroySession: vi.fn(),
     mediaSendCommand: vi.fn(),
     mediaOnState: vi.fn((_id: string, cb: (s: { status: string; reason?: string }) => void) => {
@@ -44,7 +46,9 @@ afterEach(() => vi.useRealTimers());
 it('destroys a session that resolves after a newer track was chosen', async () => {
   const { media, engine, store } = setup();
   let first!: (value: { sessionId: string }) => void;
-  media.mediaCreateSession.mockImplementationOnce(() => new Promise((resolve) => (first = resolve)));
+  media.mediaCreateSession.mockImplementationOnce(
+    () => new Promise((resolve) => (first = resolve)),
+  );
   engine.enqueue([track('a'), track('b')]);
   void engine.play(0);
   await engine.play(1);

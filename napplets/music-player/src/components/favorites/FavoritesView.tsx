@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { duration, playable, tag } from '../../catalog';
+import { duration, playable, tag, titleOf } from '../../catalog';
 import { useServices } from '../../context';
 import { listFavorites, type FavoriteType } from '../../favorites';
 import { useFavorites } from '../../hooks/useFavorites';
@@ -29,14 +29,21 @@ export function FavoritesView() {
   const nav = useNav();
   const { items } = useFavorites();
   const [type, setType] = useState<FavoriteType | 'all'>('all');
-  const songs = listFavorites([...items], 'track').flatMap((i) => (i.type === 'track' ? [i.event] : []));
+  const songs = listFavorites([...items], 'track').flatMap((i) =>
+    i.type === 'track' ? [i.event] : [],
+  );
   const shown = listFavorites([...items], type);
   return (
     <div id="lib-favs" class="view">
       <div class="bar chips-bar">
         <div id="fav-types" class="chips" role="group" aria-label="Favorite type">
           {TYPES.map(([value, label]) => (
-            <button key={value} data-type={value} aria-pressed={type === value ? 'true' : 'false'} onClick={() => setType(value)}>
+            <button
+              key={value}
+              data-type={value}
+              aria-pressed={type === value ? 'true' : 'false'}
+              onClick={() => setType(value)}
+            >
               {label}
             </button>
           ))}
@@ -62,7 +69,7 @@ export function FavoritesView() {
               <TrackRow
                 key={item.type + item.id}
                 num={<Icon name="play" />}
-                title={tag(event, 'title') || 'Untitled'}
+                title={titleOf(event)}
                 sub={tag(event, 'artist')}
                 dur={seconds ? clock(seconds) : ''}
                 hint="Play"
@@ -70,7 +77,12 @@ export function FavoritesView() {
                 onOpen={() => engine.enqueue([event], { start: 0 })}
                 tools={
                   <>
-                    <IconButton icon="add" label="Add to playlist" disabled={!playable(event)} onClick={() => engine.enqueue([event])} />
+                    <IconButton
+                      icon="add"
+                      label="Add to playlist"
+                      disabled={!playable(event)}
+                      onClick={() => engine.enqueue([event])}
+                    />
                     <StarButton label="Favorite song" item={item} />
                   </>
                 }
@@ -82,7 +94,7 @@ export function FavoritesView() {
               <TrackRow
                 key={item.type + item.id}
                 num={<Icon name="disc" />}
-                title={tag(item.event, 'title') || 'Untitled'}
+                title={titleOf(item.event)}
                 sub={tag(item.event, 'artist')}
                 hint="Open album"
                 onOpen={() => nav.openFavoriteAlbum(item.event, item.id)}

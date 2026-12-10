@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks';
-import { artwork, isPreview, playable, tag } from '../../catalog';
+import { artwork, isPreview, playable, tag, titleOf } from '../../catalog';
 import { useServices } from '../../context';
 import { trackFavorite } from '../../favorites';
 import { useStore } from '../../hooks/useStore';
@@ -58,7 +58,7 @@ export function Deck({ onPlay, onEject }: { onPlay: () => void; onEject: () => v
   }, [player, engine]);
 
   const artist = event ? tag(event, 'artist') : '';
-  const title = (event && tag(event, 'title')) || 'Untitled';
+  const title = titleOf(event);
   const marquee = event
     ? `${current + 1}. ${artist ? artist + ' – ' : ''}${title}${length ? ` (${clock(length)})` : ''}`
     : !has.media
@@ -91,7 +91,9 @@ export function Deck({ onPlay, onEject }: { onPlay: () => void; onEject: () => v
               active={status === 'playing'}
               seed={event?.id ?? ''}
               onCycle={() =>
-                engine.setPrefs({ vis: VIS_MODES[(VIS_MODES.indexOf(prefs.vis) + 1) % VIS_MODES.length]! })
+                engine.setPrefs({
+                  vis: VIS_MODES[(VIS_MODES.indexOf(prefs.vis) + 1) % VIS_MODES.length]!,
+                })
               }
             />
           </div>

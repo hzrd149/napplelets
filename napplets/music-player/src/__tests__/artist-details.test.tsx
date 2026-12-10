@@ -38,7 +38,13 @@ it('loads the publisher portrait through resource and releases it on unmount', a
     pubkey: key,
     profile: { name: 'Publisher', picture: 'https://example.org/portrait' },
   });
-  const album = { kind: 34139, pubkey: key, id: 'event', created_at: 1, tags: [['image', 'https://example.org/cover']] };
+  const album = {
+    kind: 34139,
+    pubkey: key,
+    id: 'event',
+    created_at: 1,
+    tags: [['image', 'https://example.org/cover']],
+  };
   const view = render(
     <ServicesContext.Provider value={createServices()}>
       <ArtistDetailsView album={album} />

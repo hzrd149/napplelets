@@ -11,7 +11,12 @@ import {
   storageGetItem,
   storageSetItem,
 } from '@napplet/sdk';
-import { createCatalogSource, DEFAULT_SETTINGS, type CatalogSettings, type SettingsOrigin } from './catalog-source';
+import {
+  createCatalogSource,
+  DEFAULT_SETTINGS,
+  type CatalogSettings,
+  type SettingsOrigin,
+} from './catalog-source';
 import { runtimeHasDomain } from './domain-availability';
 import { favoriteStore, type Favorite } from './favorites';
 import { createArtCache } from './lib/art-cache';
@@ -49,12 +54,18 @@ export function createServices() {
     mediaOnState: mediaOnState as MediaApi['mediaOnState'],
     mediaOnEnded,
     mediaOnCapabilities,
-    mediaOnCommand: typeof mediaOnCommand === 'function' ? (mediaOnCommand as MediaApi['mediaOnCommand']) : undefined,
+    mediaOnCommand:
+      typeof mediaOnCommand === 'function'
+        ? (mediaOnCommand as MediaApi['mediaOnCommand'])
+        : undefined,
   };
 
   const player = createStore<PlayerState>(initialState());
   const engine = createPlaybackEngine(player, media, { hasMedia: has.media });
-  const persistence = createPersistence(player, has.storage ? { get: storageGetItem, set: storageSetItem } : null);
+  const persistence = createPersistence(
+    player,
+    has.storage ? { get: storageGetItem, set: storageSetItem } : null,
+  );
   const catalog = createReleases(query, has.outbox);
   const search = createSearch({
     query,
@@ -72,7 +83,11 @@ export function createServices() {
   );
 
   /* Catalog source: in-napplet choice (NAP-STORAGE) > shell NAP-CONFIG > Wavlake default. */
-  const source = createStore<{ settings: CatalogSettings; origin: SettingsOrigin; generation: number }>({
+  const source = createStore<{
+    settings: CatalogSettings;
+    origin: SettingsOrigin;
+    generation: number;
+  }>({
     settings: DEFAULT_SETTINGS,
     origin: 'default',
     generation: 0,

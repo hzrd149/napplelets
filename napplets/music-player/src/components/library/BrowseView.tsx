@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks';
-import { artwork, tag, type CatalogEvent } from '../../catalog';
+import { artwork, tag, titleOf, type CatalogEvent } from '../../catalog';
 import { describe } from '../../catalog-source';
 import { useServices } from '../../context';
 import { useStore } from '../../hooks/useStore';
@@ -14,7 +14,7 @@ function ReleaseCard({ release }: { release: CatalogEvent }) {
     <button class="release" onClick={() => nav.openAlbum(release)}>
       <Art url={artwork(release)} lazy />
       <span class="meta">
-        <span class="title">{tag(release, 'title') || 'Untitled'}</span>
+        <span class="title">{titleOf(release)}</span>
         <span class="sub">{tag(release, 'artist')}</span>
       </span>
     </button>
@@ -30,7 +30,9 @@ export function BrowseView({ hidden, onSettings }: { hidden: boolean; onSettings
   const { settings } = useStore(source);
   const results = useRef<HTMLUListElement>(null);
   const terms = parseTerms(nav.query.trim());
-  const shown = [...releases.values()].sort((a, b) => b.created_at - a.created_at).filter((e) => matches(e, terms));
+  const shown = [...releases.values()]
+    .sort((a, b) => b.created_at - a.created_at)
+    .filter((e) => matches(e, terms));
   const label = describe(settings);
 
   useEffect(() => {
@@ -80,7 +82,12 @@ export function BrowseView({ hidden, onSettings }: { hidden: boolean; onSettings
         <span id="search-text" role="status">
           {note?.text}
         </span>
-        <button id="search-action" class="ghost" hidden={!note?.action} onClick={() => note?.action?.run()}>
+        <button
+          id="search-action"
+          class="ghost"
+          hidden={!note?.action}
+          onClick={() => note?.action?.run()}
+        >
           {note?.action?.label}
         </button>
       </div>
@@ -92,14 +99,26 @@ export function BrowseView({ hidden, onSettings }: { hidden: boolean; onSettings
           <p class="empty">{`No matches in ${releases.size} loaded release${releases.size === 1 ? '' : 's'}.`}</p>
         )}
       </div>
-      <ul id="search-results" class="list search-results" aria-label="Search results" hidden={!groups} ref={results}>
+      <ul
+        id="search-results"
+        class="list search-results"
+        aria-label="Search results"
+        hidden={!groups}
+        ref={results}
+      >
         {groups && <SearchResults groups={groups} />}
       </ul>
       <div class="foot">
         <span id="catalog-status" role="status">
           {status}
         </span>
-        <button id="more" class="ghost" hidden={more.hidden} disabled={loading} onClick={() => void catalog.browse()}>
+        <button
+          id="more"
+          class="ghost"
+          hidden={more.hidden}
+          disabled={loading}
+          onClick={() => void catalog.browse()}
+        >
           {more.label}
         </button>
       </div>

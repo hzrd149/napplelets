@@ -11,7 +11,9 @@ const event = (kind: number, id: string, tags: string[][]) => ({
   created_at: 1,
   tags: [['d', id], ['title', id], ...tags],
 });
-const tracks = ['first', 'second'].map((id) => event(36787, id, [['url', 'https://stream.wavlake.com/' + id]]));
+const tracks = ['first', 'second'].map((id) =>
+  event(36787, id, [['url', 'https://stream.wavlake.com/' + id]]),
+);
 const album = event(
   34139,
   'release',
@@ -61,7 +63,10 @@ it('uses shell-owned playback and advances only on natural completion', async ()
   fireEvent.click($('#play-album'));
   await waitFor(() => expect(observe).toHaveBeenCalledTimes(1));
   expect(create).toHaveBeenCalledWith(
-    expect.objectContaining({ owner: 'shell', source: { url: 'https://stream.wavlake.com/first' } }),
+    expect.objectContaining({
+      owner: 'shell',
+      source: { url: 'https://stream.wavlake.com/first' },
+    }),
   );
   const state = observe.mock.calls[0]![1];
   state({ status: 'playing' });

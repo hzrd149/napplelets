@@ -83,7 +83,9 @@ it('falls back to scanning older releases when the relay ignores search, and rem
     [album('o2', 'Zaza Nights', 'Zaza')],
     [album('o3', 'Later', 'Else')],
   );
-  h.query.mockResolvedValue(reply([album('n1', 'Unrelated', 'Nobody'), album('n2', 'Other', 'Nobody')]));
+  h.query.mockResolvedValue(
+    reply([album('n1', 'Unrelated', 'Nobody'), album('n2', 'Other', 'Nobody')]),
+  );
   h.search.submit('zaza');
   await vi.waitFor(() => expect(h.note()).toContain('1 match from 4 loaded releases'));
   expect(h.note()).toContain("isn't supported");

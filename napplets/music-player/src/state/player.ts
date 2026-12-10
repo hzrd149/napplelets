@@ -40,7 +40,13 @@ export interface PlayerState {
   flash: string;
 }
 
-export const DEFAULT_PREFS: Prefs = { volume: 0.8, shuffle: false, repeat: 'off', vis: 'bars', remaining: false };
+export const DEFAULT_PREFS: Prefs = {
+  volume: 0.8,
+  shuffle: false,
+  repeat: 'off',
+  vis: 'bars',
+  remaining: false,
+};
 
 export function initialState(): PlayerState {
   return {
@@ -58,11 +64,13 @@ export function initialState(): PlayerState {
   };
 }
 
-export const isActive = (s: Pick<PlayerState, 'status'>) => s.status === 'playing' || s.status === 'buffering';
+export const isActive = (s: Pick<PlayerState, 'status'>) =>
+  s.status === 'playing' || s.status === 'buffering';
 export const can = (s: Pick<PlayerState, 'session' | 'actions'>, action: string) =>
   !!s.session && s.actions.includes(action);
 export const currentItem = (s: PlayerState): Item | undefined => s.playlist[s.current];
-export const indexOfKey = (s: PlayerState, key: number) => s.playlist.findIndex((item) => item.key === key);
+export const indexOfKey = (s: PlayerState, key: number) =>
+  s.playlist.findIndex((item) => item.key === key);
 
 export function order(s: PlayerState): Order {
   return {
@@ -74,7 +82,8 @@ export function order(s: PlayerState): Order {
   };
 }
 
-export const hasNext = (s: PlayerState) => !!s.playlist.length && nextIndex(order(s), false) !== null;
+export const hasNext = (s: PlayerState) =>
+  !!s.playlist.length && nextIndex(order(s), false) !== null;
 /** Whether Previous does anything: restart, shuffle history, or an earlier/wrapped track. */
 export const hasPrevious = (s: PlayerState) =>
   !!s.playlist.length &&
@@ -82,7 +91,9 @@ export const hasPrevious = (s: PlayerState) =>
 
 /** Wrap events as playlist items, dropping anything without an HTTPS stream. */
 export function toItems(s: PlayerState, events: readonly CatalogEvent[]) {
-  const items = events.filter((e) => playable(e)).map((event, i) => ({ key: s.nextKey + i, event }));
+  const items = events
+    .filter((e) => playable(e))
+    .map((event, i) => ({ key: s.nextKey + i, event }));
   return { items, nextKey: s.nextKey + items.length };
 }
 
@@ -94,7 +105,9 @@ export function appendItems(s: PlayerState, events: readonly CatalogEvent[]): Pl
 /** Replace the playlist; the caller stops playback first. */
 export function replaceItems(s: PlayerState, events: readonly CatalogEvent[]): PlayerState {
   const { items, nextKey } = toItems(s, events);
-  return items.length ? { ...s, playlist: items, nextKey, current: -1, played: new Set(), history: [] } : s;
+  return items.length
+    ? { ...s, playlist: items, nextKey, current: -1, played: new Set(), history: [] }
+    : s;
 }
 
 export function moveItem(s: PlayerState, from: number, to: number): PlayerState {
@@ -124,14 +137,30 @@ export const clearItems = (s: PlayerState): PlayerState => ({
 });
 
 /** Load `index` as the current track: record history, mark it played. */
-export function startTrack(s: PlayerState, index: number, record: boolean, length: number): PlayerState {
+export function startTrack(
+  s: PlayerState,
+  index: number,
+  record: boolean,
+  length: number,
+): PlayerState {
   const item = s.playlist[index]!;
   const previous = s.playlist[s.current];
   const history =
-    record && previous && s.current !== index ? [...s.history, previous.key].slice(-100) : s.history;
+    record && previous && s.current !== index
+      ? [...s.history, previous.key].slice(-100)
+      : s.history;
   const played = new Set(s.played);
   played.add(item.key);
-  return { ...s, current: index, history, played, status: 'loading', session: '', actions: [], length };
+  return {
+    ...s,
+    current: index,
+    history,
+    played,
+    status: 'loading',
+    session: '',
+    actions: [],
+    length,
+  };
 }
 
 export function toggleShuffle(s: PlayerState): PlayerState {
@@ -140,10 +169,19 @@ export function toggleShuffle(s: PlayerState): PlayerState {
   return { ...s, prefs: { ...s.prefs, shuffle }, played: new Set(item ? [item.key] : []) };
 }
 
-export const nextRepeat = (repeat: Repeat): Repeat => (repeat === 'off' ? 'all' : repeat === 'all' ? 'one' : 'off');
+export const nextRepeat = (repeat: Repeat): Repeat =>
+  repeat === 'off' ? 'all' : repeat === 'all' ? 'one' : 'off';
 
-export const REPEAT_FLASH: Record<Repeat, string> = { off: 'RPT OFF', all: 'RPT ALL', one: 'RPT 1' };
-export const REPEAT_LABEL: Record<Repeat, string> = { off: 'Repeat off', all: 'Repeat all', one: 'Repeat one' };
+export const REPEAT_FLASH: Record<Repeat, string> = {
+  off: 'RPT OFF',
+  all: 'RPT ALL',
+  one: 'RPT 1',
+};
+export const REPEAT_LABEL: Record<Repeat, string> = {
+  off: 'Repeat off',
+  all: 'Repeat all',
+  one: 'Repeat one',
+};
 export const STATUS_LABEL: Record<Status, string> = {
   stopped: 'STOP',
   loading: 'LOAD',

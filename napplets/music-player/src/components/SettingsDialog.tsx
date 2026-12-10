@@ -1,6 +1,11 @@
 import { createPortal } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { DEFAULT_RELAYS, normalizeRelay, type CatalogSettings, type CatalogSource } from '../catalog-source';
+import {
+  DEFAULT_RELAYS,
+  normalizeRelay,
+  type CatalogSettings,
+  type CatalogSource,
+} from '../catalog-source';
 
 const ORIGIN_LABEL = {
   napplet: 'Set in this player',
@@ -45,7 +50,9 @@ export function SettingsDialog({ source, onClose }: Props) {
     }
     setError('');
     setInput('');
-    const next = draft.relays.includes(relay) ? draft : { ...draft, relays: [...draft.relays, relay] };
+    const next = draft.relays.includes(relay)
+      ? draft
+      : { ...draft, relays: [...draft.relays, relay] };
     setDraft(next);
     return next;
   }
@@ -122,7 +129,9 @@ export function SettingsDialog({ source, onClose }: Props) {
                   class="icon"
                   title="Remove relay"
                   aria-label={'Remove ' + relay}
-                  onClick={() => setDraft({ ...draft, relays: draft.relays.filter((_, j) => j !== i) })}
+                  onClick={() =>
+                    setDraft({ ...draft, relays: draft.relays.filter((_, j) => j !== i) })
+                  }
                 >
                   ✕
                 </button>
@@ -188,7 +197,9 @@ export function SettingsDialog({ source, onClose }: Props) {
           </button>
           <button
             class="cta"
-            disabled={busy || !source.hasStorage || (draft.source === 'relays' && !draft.relays.length)}
+            disabled={
+              busy || !source.hasStorage || (draft.source === 'relays' && !draft.relays.length)
+            }
             onClick={() => void save()}
           >
             Save

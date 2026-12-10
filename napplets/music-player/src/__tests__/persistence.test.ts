@@ -42,7 +42,10 @@ it('flushes a pending change at once on pagehide (bug 2)', async () => {
 });
 
 it('never overwrites the stored playlist before reading it, and keeps early choices (bug 3)', async () => {
-  const stored = { playlist: JSON.stringify({ current: 1, list: [track('a'), track('b')] }), prefs: '{"volume":0.2,"repeat":"all"}' };
+  const stored = {
+    playlist: JSON.stringify({ current: 1, list: [track('a'), track('b')] }),
+    prefs: '{"volume":0.2,"repeat":"all"}',
+  };
   const store = createStore<PlayerState>(initialState());
   const storage = io(stored);
   let release!: () => void;

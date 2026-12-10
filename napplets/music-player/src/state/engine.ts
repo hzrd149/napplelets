@@ -1,4 +1,4 @@
-import { artwork, duration, playable, tag, type CatalogEvent } from '../catalog';
+import { artwork, duration, playable, tag, titleOf, type CatalogEvent } from '../catalog';
 import { nextIndex, prevIndex } from '../queue';
 import type { Store } from './store';
 import {
@@ -49,7 +49,6 @@ export interface MediaApi {
 
 export const FLASH_MS = 1600;
 export const RETRY_MS = 600;
-const name = (e?: CatalogEvent) => (e && tag(e, 'title')) || 'Untitled';
 
 /**
  * Shell-owned playback outside any UI framework. It owns the media session,
@@ -77,7 +76,9 @@ export function createPlaybackEngine(
 
   function livePosition() {
     const s = state();
-    return s.status === 'playing' ? Math.min(s.length || Infinity, position + (now() - stamp) / 1000) : position;
+    return s.status === 'playing'
+      ? Math.min(s.length || Infinity, position + (now() - stamp) / 1000)
+      : position;
   }
   function setPosition(value: number) {
     position = value;
@@ -125,7 +126,7 @@ export function createPlaybackEngine(
         owner: 'shell',
         source: { url: url.href },
         metadata: {
-          title: name(item.event),
+          title: titleOf(item.event),
           artist: tag(item.event, 'artist') || undefined,
           album: tag(item.event, 'album') || undefined,
           artwork: art ? { url: art } : undefined,
@@ -226,7 +227,8 @@ export function createPlaybackEngine(
   /** Play, resume, or report that there is nothing to play. */
   function playPressed(): 'empty' | undefined {
     const s = state();
-    if (s.session && s.status === 'paused' && can(s, 'play')) return void media.mediaSendCommand(s.session, 'play');
+    if (s.session && s.status === 'paused' && can(s, 'play'))
+      return void media.mediaSendCommand(s.session, 'play');
     if (s.session && isActive(s)) return;
     if (s.current >= 0) return void play(s.current);
     if (!s.playlist.length) return 'empty';

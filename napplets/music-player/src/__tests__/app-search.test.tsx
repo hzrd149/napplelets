@@ -52,10 +52,14 @@ it('scans older releases when the catalog relays ignore search', async () => {
   expect($('#releases .empty').textContent).toBe('No matches in 24 loaded releases.');
   fireEvent.keyDown(input, { key: 'Enter' });
 
-  await waitFor(() => expect($('#search-text').textContent).toContain('1 match from 72 loaded releases'));
+  await waitFor(() =>
+    expect($('#search-text').textContent).toContain('1 match from 72 loaded releases'),
+  );
   expect($('#search-text').textContent).toContain("isn't supported");
   expect($$('#releases .release')).toHaveLength(1);
-  const searches = query.mock.calls.filter(([filters]) => (filters as Filter[]).some((f) => f.search));
+  const searches = query.mock.calls.filter(([filters]) =>
+    (filters as Filter[]).some((f) => f.search),
+  );
   expect(searches).toHaveLength(1);
   expect(searches[0]![0]).toEqual([
     { kinds: [34139], '#t': ['album'], search: 'zaza', limit: 30 },
@@ -66,7 +70,11 @@ it('scans older releases when the catalog relays ignore search', async () => {
   expect(searches[0]![1]).toBe(query.mock.calls[0]![1]);
   // Paging used `until`, one page at a time.
   const pages = query.mock.calls.filter(([filters]) => !(filters as Filter[])[0]!.search);
-  expect(pages.map(([f]) => (f as Filter[])[0]!.until)).toEqual([undefined, 10_000 - PAGE, 10_000 - 2 * PAGE]);
+  expect(pages.map(([f]) => (f as Filter[])[0]!.until)).toEqual([
+    undefined,
+    10_000 - PAGE,
+    10_000 - 2 * PAGE,
+  ]);
 });
 
 it('stops watching thumbnails that leave the grid (bug 7)', async () => {

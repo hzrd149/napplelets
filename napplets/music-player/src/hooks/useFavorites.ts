@@ -15,5 +15,11 @@ export function useFavorites() {
     },
     [favorites, engine, has.storage],
   );
-  return { items, enabled: has.storage, isFavorite: (item: Favorite | null) => !!item && hasFavorite(items as Favorite[], favoriteKey(item)), toggle };
+  return {
+    items,
+    enabled: has.storage,
+    isFavorite: (item: Favorite | null) =>
+      !!item && hasFavorite(items as Favorite[], favoriteKey(item)),
+    toggle,
+  };
 }

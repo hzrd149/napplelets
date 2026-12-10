@@ -42,7 +42,10 @@ export function useArtistDetails(album: CatalogEvent): ArtistDetails {
     const order: string[] = [];
     const found = new Map<string, Account>();
     const publish = () =>
-      setDetails((d) => ({ ...d, accounts: order.flatMap((key) => (found.has(key) ? [found.get(key)!] : [])) }));
+      setDetails((d) => ({
+        ...d,
+        accounts: order.flatMap((key) => (found.has(key) ? [found.get(key)!] : [])),
+      }));
 
     function profile(key: string, role: string) {
       if (!runtimeHasDomain('common') || !hexKey.test(key) || order.includes(key)) return;
@@ -53,7 +56,8 @@ export function useArtistDetails(album: CatalogEvent): ArtistDetails {
           if (signal.aborted || !result.ok || result.pubkey !== key || !result.profile) return;
           const p = result.profile as Record<string, unknown>;
           const display = field(p.displayName) || field(p.display_name) || field(p.name);
-          if (!display && ![p.about, p.picture, p.website, p.nip05, p.lud16].some((v) => field(v))) return;
+          if (!display && ![p.about, p.picture, p.website, p.nip05, p.lud16].some((v) => field(v)))
+            return;
           found.set(key, {
             key,
             title: role + ' · ' + (display || key),
@@ -82,7 +86,9 @@ export function useArtistDetails(album: CatalogEvent): ArtistDetails {
         });
         if (signal.aborted) return;
         const records = newest(
-          result.events.map((r) => r.event).filter((e) => e.pubkey === relayKey && tag(e, 'd') === id),
+          result.events
+            .map((r) => r.event)
+            .filter((e) => e.pubkey === relayKey && tag(e, 'd') === id),
         );
         const meta = records.get([39000, relayKey, id].join(':'));
         if (meta)

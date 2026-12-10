@@ -10,13 +10,23 @@ export function Tabs({ shown, onShow }: { shown: Tab; onShow: (tab: Tab) => void
   const pressed = (tab: Tab) => (shown === tab ? 'true' : 'false');
   return (
     <nav id="tabs" class="tabs" aria-label="Panels">
-      <button id="tab-playlist" data-tab="playlist" aria-pressed={pressed('playlist')} onClick={() => onShow('playlist')}>
+      <button
+        id="tab-playlist"
+        data-tab="playlist"
+        aria-pressed={pressed('playlist')}
+        onClick={() => onShow('playlist')}
+      >
         Playlist{' '}
         <span id="pl-count" class="count">
           {playlist.length}
         </span>
       </button>
-      <button id="tab-library" data-tab="library" aria-pressed={pressed('library')} onClick={() => onShow('library')}>
+      <button
+        id="tab-library"
+        data-tab="library"
+        aria-pressed={pressed('library')}
+        onClick={() => onShow('library')}
+      >
         Library
       </button>
       <button

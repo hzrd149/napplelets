@@ -51,7 +51,14 @@ export function createReleases(query: OutboxQuery, hasOutbox: boolean) {
     store.set({ loading: true, status: 'Loading…' });
     try {
       const result = await query(
-        [{ kinds: [34139], '#t': ['album'], limit: PAGE, ...(until === undefined ? {} : { until }) }],
+        [
+          {
+            kinds: [34139],
+            '#t': ['album'],
+            limit: PAGE,
+            ...(until === undefined ? {} : { until }),
+          },
+        ],
         options,
       );
       if (mine !== version()) return -1;
@@ -71,7 +78,11 @@ export function createReleases(query: OutboxQuery, hasOutbox: boolean) {
       return page.length;
     } catch {
       if (mine !== version()) return -1;
-      store.set({ loading: false, status: 'Could not load releases.', more: { hidden: false, label: 'Retry' } });
+      store.set({
+        loading: false,
+        status: 'Could not load releases.',
+        more: { hidden: false, label: 'Retry' },
+      });
       return -1;
     }
   }
@@ -118,7 +129,10 @@ export function createReleases(query: OutboxQuery, hasOutbox: boolean) {
       if (!hasOutbox) return;
       const mine = version();
       try {
-        const result = await query([{ kinds: [34139], authors: [pubkey], '#t': ['album'] }], options);
+        const result = await query(
+          [{ kinds: [34139], authors: [pubkey], '#t': ['album'] }],
+          options,
+        );
         if (mine === version()) merge(result.events.map((r) => r.event));
       } catch {
         /* the loaded catalog stays usable */
@@ -130,7 +144,10 @@ export function createReleases(query: OutboxQuery, hasOutbox: boolean) {
       const mine = version();
       const [, author, ...d] = id.split(':');
       try {
-        const result = await query([{ kinds: [34139], authors: [author!], '#d': [d.join(':')] }], options);
+        const result = await query(
+          [{ kinds: [34139], authors: [author!], '#d': [d.join(':')] }],
+          options,
+        );
         if (mine !== version()) return undefined;
         const fresh = newest([stored, ...result.events.map((r) => r.event)]).get(id);
         return fresh && fresh !== stored ? fresh : undefined;

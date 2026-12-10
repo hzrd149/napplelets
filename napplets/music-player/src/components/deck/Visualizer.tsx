@@ -26,5 +26,13 @@ export function Visualizer({ mode, active, seed, onCycle }: Props) {
   useEffect(() => {
     if (seed) vis.current?.setSeed(seed);
   }, [seed]);
-  return <canvas id="vis" ref={canvas} title="Change visualizer" aria-label="Visualizer" onClick={onCycle} />;
+  return (
+    <canvas
+      id="vis"
+      ref={canvas}
+      title="Change visualizer"
+      aria-label="Visualizer"
+      onClick={onCycle}
+    />
+  );
 }

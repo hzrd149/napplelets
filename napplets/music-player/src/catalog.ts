@@ -7,6 +7,8 @@ export interface CatalogEvent {
 }
 export const tag = (event: CatalogEvent, name: string) =>
   event.tags.find((t) => t[0] === name)?.[1] ?? '';
+/** Display title, with a placeholder for untitled events. */
+export const titleOf = (event?: CatalogEvent) => (event && tag(event, 'title')) || 'Untitled';
 export const address = (event: CatalogEvent) =>
   [event.kind, event.pubkey, tag(event, 'd')].join(':');
 export function newest(events: CatalogEvent[]) {

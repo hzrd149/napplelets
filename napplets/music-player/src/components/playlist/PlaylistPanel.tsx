@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { duration, tag } from '../../catalog';
+import { duration, tag, titleOf } from '../../catalog';
 import { useServices } from '../../context';
 import { trackFavorite } from '../../favorites';
 import { useStore } from '../../hooks/useStore';
@@ -7,8 +7,6 @@ import { clock } from '../../queue';
 import { IconButton } from '../IconButton';
 import { StarButton } from '../StarButton';
 import { TrackRow } from '../TrackRow';
-
-const name = (title: string) => title || 'Untitled';
 
 /** The playlist: filter, play, star, reorder (buttons or drag), remove and clear. */
 export function PlaylistPanel() {
@@ -27,8 +25,12 @@ export function PlaylistPanel() {
   const rows = playlist.flatMap((item, i) => {
     const event = item.event;
     const artist = tag(event, 'artist');
-    const title = name(tag(event, 'title'));
-    if (needle && !(title + ' ' + artist + ' ' + tag(event, 'album')).toLowerCase().includes(needle)) return [];
+    const title = titleOf(event);
+    if (
+      needle &&
+      !(title + ' ' + artist + ' ' + tag(event, 'album')).toLowerCase().includes(needle)
+    )
+      return [];
     const seconds = duration(event);
     // Drag reorder only on the unfiltered list, where row order is playlist order.
     const rowProps = needle
@@ -51,7 +53,9 @@ export function PlaylistPanel() {
             setDrag(null);
           },
         };
-    const classes = [drag?.from === i ? 'dragging' : '', drag?.over === i ? 'over' : ''].filter(Boolean).join(' ');
+    const classes = [drag?.from === i ? 'dragging' : '', drag?.over === i ? 'over' : '']
+      .filter(Boolean)
+      .join(' ');
     return [
       <TrackRow
         key={item.key}
@@ -88,7 +92,13 @@ export function PlaylistPanel() {
           value={filter}
           onInput={(e) => setFilter(e.currentTarget.value)}
         />
-        <button id="pl-clear" class="ghost" title="Clear playlist" disabled={!playlist.length} onClick={engine.clear}>
+        <button
+          id="pl-clear"
+          class="ghost"
+          title="Clear playlist"
+          disabled={!playlist.length}
+          onClick={engine.clear}
+        >
           Clear
         </button>
       </div>
@@ -96,11 +106,14 @@ export function PlaylistPanel() {
         {rows}
       </ol>
       <p id="pl-empty" class="empty" hidden={!!rows.length}>
-        {playlist.length ? 'No tracks match the filter.' : 'Playlist is empty. Add tracks from the library.'}
+        {playlist.length
+          ? 'No tracks match the filter.'
+          : 'Playlist is empty. Add tracks from the library.'}
       </p>
       <div class="foot">
         <span id="pl-summary">
-          {`${playlist.length} track${playlist.length === 1 ? '' : 's'}` + (total ? ` · ${clock(total)}` : '')}
+          {`${playlist.length} track${playlist.length === 1 ? '' : 's'}` +
+            (total ? ` · ${clock(total)}` : '')}
         </span>
       </div>
     </section>

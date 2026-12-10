@@ -1,4 +1,12 @@
-import { artwork, duration, isPreview, playable, tag, type CatalogEvent } from '../../catalog';
+import {
+  artwork,
+  duration,
+  isPreview,
+  playable,
+  tag,
+  titleOf,
+  type CatalogEvent,
+} from '../../catalog';
 import { useServices } from '../../context';
 import { albumFavorite, artistFavorite, trackFavorite } from '../../favorites';
 import { useAlbum } from '../../hooks/useAlbum';
@@ -23,51 +31,80 @@ export function AlbumView({ album }: { album: CatalogEvent }) {
   const any = usable.length > 0;
   const playFrom = (from: number) => {
     const target = tracks[from];
-    engine.enqueue(usable, { replace: true, start: Math.max(0, target ? usable.indexOf(target) : 0) });
+    engine.enqueue(usable, {
+      replace: true,
+      start: Math.max(0, target ? usable.indexOf(target) : 0),
+    });
   };
 
   return (
     <>
       <div class="album-head">
-        <button id="back" class="icon" title="Back to releases" aria-label="Back to releases" onClick={nav.closeAlbum}>
+        <button
+          id="back"
+          class="icon"
+          title="Back to releases"
+          aria-label="Back to releases"
+          onClick={nav.closeAlbum}
+        >
           <Icon name="back" hidden={false} />
         </button>
         <Art id="album-art" url={artwork(album)} block />
         <div class="album-meta">
-          <strong id="album-title">{tag(album, 'title') || 'Untitled'}</strong>
+          <strong id="album-title">{titleOf(album)}</strong>
           <span class="artist-line">
             <span id="artist">{tag(album, 'artist')}</span>
-            <StarButton id="fav-artist" class="star mini" label="Favorite artist" item={artistFavorite(album)} />
+            <StarButton
+              id="fav-artist"
+              class="star mini"
+              label="Favorite artist"
+              item={artistFavorite(album)}
+            />
           </span>
         </div>
-        <StarButton id="fav-album" class="icon star" label="Favorite album" item={albumFavorite(album)} />
+        <StarButton
+          id="fav-album"
+          class="icon star"
+          label="Favorite album"
+          item={albumFavorite(album)}
+        />
       </div>
       <div class="bar actions">
-        <button id="play-album" class="cta" disabled={status !== 'ready' || !has.media || !any} onClick={() => playFrom(0)}>
+        <button
+          id="play-album"
+          class="cta"
+          disabled={status !== 'ready' || !has.media || !any}
+          onClick={() => playFrom(0)}
+        >
           <Icon name="play" />
           Play
         </button>
-        <button id="queue-album" class="ghost" disabled={status !== 'ready' || !any} onClick={() => engine.enqueue(usable)}>
+        <button
+          id="queue-album"
+          class="ghost"
+          disabled={status !== 'ready' || !any}
+          onClick={() => engine.enqueue(usable)}
+        >
           <Icon name="add" />
           Enqueue
         </button>
         <span id="album-status" role="status">
-          {status === 'loading'
-            ? 'Loading tracks…'
-            : status === 'error'
-              ? (
-                  <>
-                    Could not load tracks.{' '}
-                    <button class="ghost" onClick={retry}>
-                      Retry
-                    </button>
-                  </>
-                )
-              : !refs
-                ? 'This release has no tracks.'
-                : has.media
-                  ? ''
-                  : 'Playback requires a shell with media support.'}
+          {status === 'loading' ? (
+            'Loading tracks…'
+          ) : status === 'error' ? (
+            <>
+              Could not load tracks.{' '}
+              <button class="ghost" onClick={retry}>
+                Retry
+              </button>
+            </>
+          ) : !refs ? (
+            'This release has no tracks.'
+          ) : has.media ? (
+            ''
+          ) : (
+            'Playback requires a shell with media support.'
+          )}
         </span>
       </div>
       <ArtistDetailsView key={album.id} album={album} />
@@ -79,7 +116,7 @@ export function AlbumView({ album }: { album: CatalogEvent }) {
             <TrackRow
               key={i}
               num={String(i + 1).padStart(2, '0') + '.'}
-              title={track ? tag(track, 'title') || 'Untitled' : 'Unavailable track'}
+              title={track ? titleOf(track) : 'Unavailable track'}
               sub={isPreview(playable(track)) ? 'Preview' : ''}
               dur={seconds ? clock(seconds) : ''}
               hint="Play album from here"
@@ -88,7 +125,12 @@ export function AlbumView({ album }: { album: CatalogEvent }) {
               tools={
                 <>
                   <StarButton label="Favorite song" item={track ? trackFavorite(track) : null} />
-                  <IconButton icon="add" label="Add to playlist" disabled={!ok} onClick={() => track && engine.enqueue([track])} />
+                  <IconButton
+                    icon="add"
+                    label="Add to playlist"
+                    disabled={!ok}
+                    onClick={() => track && engine.enqueue([track])}
+                  />
                 </>
               }
             />

@@ -63,7 +63,8 @@ export function createSearch(deps: SearchDeps) {
     return n;
   };
   const size = () => [...deps.releases()].length;
-  const say = (text: string, action?: SearchNote['action']) => store.set({ note: { text, action } });
+  const say = (text: string, action?: SearchNote['action']) =>
+    store.set({ note: { text, action } });
 
   /** Drop any search state and show the plain release grid (the query text stays). */
   function dismiss() {
@@ -101,13 +102,20 @@ export function createSearch(deps: SearchDeps) {
     const verdict = judge(groups.received, groups.verified, failed);
     support.record(key, verdict);
     if (verdict === 'supported') {
-      store.set({ groups, note: { text: `${groups.verified} result${groups.verified === 1 ? '' : 's'}` } });
+      store.set({
+        groups,
+        note: { text: `${groups.verified} result${groups.verified === 1 ? '' : 's'}` },
+      });
       return;
     }
     await fallback(
       id,
       version,
-      verdict === 'unsupported' ? UNSUPPORTED : verdict === 'failed' ? 'Search failed' : 'No full-text results',
+      verdict === 'unsupported'
+        ? UNSUPPORTED
+        : verdict === 'failed'
+          ? 'Search failed'
+          : 'No full-text results',
     );
   }
 

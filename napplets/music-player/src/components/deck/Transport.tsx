@@ -13,7 +13,14 @@ export function Transport({ onPlay, onEject }: { onPlay: () => void; onEject: ()
   return (
     <div class="transport">
       <div class="keys">
-        <button id="prev" class="key" title="Previous (Z)" aria-label="Previous" disabled={!hasPrevious(s)} onClick={engine.previous}>
+        <button
+          id="prev"
+          class="key"
+          title="Previous (Z)"
+          aria-label="Previous"
+          disabled={!hasPrevious(s)}
+          onClick={engine.previous}
+        >
           <Icon name="prev" hidden={false} />
         </button>
         <button
@@ -36,13 +43,33 @@ export function Transport({ onPlay, onEject }: { onPlay: () => void; onEject: ()
         >
           <Icon name="pause" hidden={false} />
         </button>
-        <button id="stop" class="key" title="Stop (V)" aria-label="Stop" disabled={!session && status !== 'loading'} onClick={engine.stop}>
+        <button
+          id="stop"
+          class="key"
+          title="Stop (V)"
+          aria-label="Stop"
+          disabled={!session && status !== 'loading'}
+          onClick={engine.stop}
+        >
           <Icon name="stop" hidden={false} />
         </button>
-        <button id="next" class="key" title="Next (B)" aria-label="Next" disabled={!hasNext(s)} onClick={() => engine.advance(false)}>
+        <button
+          id="next"
+          class="key"
+          title="Next (B)"
+          aria-label="Next"
+          disabled={!hasNext(s)}
+          onClick={() => engine.advance(false)}
+        >
           <Icon name="next" hidden={false} />
         </button>
-        <button id="eject" class="key eject" title="Open library (L)" aria-label="Open library" onClick={onEject}>
+        <button
+          id="eject"
+          class="key eject"
+          title="Open library (L)"
+          aria-label="Open library"
+          onClick={onEject}
+        >
           <Icon name="eject" hidden={false} />
         </button>
       </div>
@@ -71,7 +98,11 @@ export function Transport({ onPlay, onEject }: { onPlay: () => void; onEject: ()
         </button>
         <label
           class="volume"
-          title={session && !actions.includes('volume') ? 'This shell does not expose volume control' : `Volume ${volume}%`}
+          title={
+            session && !actions.includes('volume')
+              ? 'This shell does not expose volume control'
+              : `Volume ${volume}%`
+          }
         >
           <Icon name="volume" />
           <input

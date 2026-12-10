@@ -14,16 +14,27 @@ export interface AlbumTracks {
 export function useAlbum(album: CatalogEvent): AlbumTracks {
   const { catalog } = useServices();
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<Omit<AlbumTracks, 'retry'>>({ status: 'loading', tracks: [], refs: 0 });
+  const [state, setState] = useState<Omit<AlbumTracks, 'retry'>>({
+    status: 'loading',
+    tracks: [],
+    refs: 0,
+  });
   useEffect(() => {
     let live = true;
     const refs = references(album);
     setState({ status: 'loading', tracks: [], refs: refs.length });
-    (refs.length ? catalog.query([...new Set(refs)].map(trackFilter)) : Promise.resolve({ events: [] })).then(
+    (refs.length
+      ? catalog.query([...new Set(refs)].map(trackFilter))
+      : Promise.resolve({ events: [] })
+    ).then(
       (result) => {
         if (!live) return;
         const byAddress = newest(result.events.map((r) => r.event));
-        setState({ status: 'ready', tracks: refs.map((ref) => byAddress.get(ref)), refs: refs.length });
+        setState({
+          status: 'ready',
+          tracks: refs.map((ref) => byAddress.get(ref)),
+          refs: refs.length,
+        });
       },
       () => live && setState({ status: 'error', tracks: [], refs: refs.length }),
     );

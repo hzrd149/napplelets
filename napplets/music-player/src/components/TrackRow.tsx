@@ -16,7 +16,19 @@ interface Props {
 }
 
 /** The shared list row: a main button (number, title, subtitle, duration) plus tools. */
-export function TrackRow({ num, title, sub, dur, hint, disabled, onOpen, tools, current, rowClass, rowProps }: Props) {
+export function TrackRow({
+  num,
+  title,
+  sub,
+  dur,
+  hint,
+  disabled,
+  onOpen,
+  tools,
+  current,
+  rowClass,
+  rowProps,
+}: Props) {
   return (
     <li
       class={'row' + (current ? ' current' : '') + (rowClass ? ' ' + rowClass : '')}

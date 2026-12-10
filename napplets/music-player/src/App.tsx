@@ -107,7 +107,9 @@ export function App({ services, restored }: Props) {
         const fav = item ? trackFavorite(item.event) : null;
         if (!fav || !has.storage) return;
         const adding = !favorites.has(favoriteKey(fav));
-        void favorites.toggle(fav).then((ok) => engine.flash(ok ? (adding ? 'FAV +' : 'FAV -') : 'ERR'));
+        void favorites
+          .toggle(fav)
+          .then((ok) => engine.flash(ok ? (adding ? 'FAV +' : 'FAV -') : 'ERR'));
       },
     },
     free: {

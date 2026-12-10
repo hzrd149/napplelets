@@ -19,7 +19,11 @@ export function useKeyboardShortcuts(shortcuts: Shortcuts) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target as HTMLElement;
-      if (target.matches?.('input[type=search], input[type=text], textarea') || target.isContentEditable) return;
+      if (
+        target.matches?.('input[type=search], input[type=text], textarea') ||
+        target.isContentEditable
+      )
+        return;
       const letter = latest.current.keys[event.key.toLowerCase()];
       if (letter) {
         event.preventDefault();
