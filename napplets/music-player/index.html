@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Music Player</title>
+  </head>
+  <body data-tab="playlist">
+    <svg width="0" height="0" aria-hidden="true" style="position: absolute">
+      <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z" /></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15L20 12z" /></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24"><path d="M6 6h12v12H6z" /></symbol>
+      <symbol id="i-next" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z" /></symbol>
+      <symbol id="i-eject" viewBox="0 0 24 24"><path d="M12 5l8 9H4zM4 16h16v3H4z" /></symbol>
+      <symbol id="i-shuffle" viewBox="0 0 24 24">
+        <path
+          d="M16 3h5v5l-1.8-1.8-4.4 4.4-1.4-1.4 4.4-4.4zM3 5.6 4.4 4.2 19.2 19 21 17.2V21h-5l1.8-1.8L3 4.4zM3 19.6l5.2-5.2 1.4 1.4L4.4 21z"
+        />
+      </symbol>
+      <symbol id="i-repeat" viewBox="0 0 24 24">
+        <path d="M7 7h10V4l4 4-4 4V9H9v3H7zM17 17H7v3l-4-4 4-4v3h8v-3h2z" />
+      </symbol>
+      <symbol id="i-volume" viewBox="0 0 24 24">
+        <path d="M4 9h4l5-4v14l-5-4H4zM16 8.5a5 5 0 0 1 0 7l-1.4-1.4a3 3 0 0 0 0-4.2z" />
+      </symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 6l7 8H5z" /></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 18l-7-8h14z" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24">
+        <path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z" />
+      </symbol>
+      <symbol id="i-add" viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z" /></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7z" /></symbol>
+      <symbol id="i-disc" viewBox="0 0 24 24">
+        <path
+          d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 6.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"
+          fill-rule="evenodd"
+        />
+      </symbol>
+    </svg>
+
+    <div id="app">
+      <section id="deck" aria-label="Player">
+        <div class="lcd">
+          <div id="art" class="art" aria-hidden="true"><svg><use href="#i-disc" /></svg></div>
+          <div class="readout">
+            <div class="top">
+              <span id="glyph" class="glyph" data-status="stopped" aria-hidden="true"></span>
+              <button id="time" class="time" type="button" title="Toggle elapsed / remaining">
+                0:00
+              </button>
+              <canvas id="vis" title="Change visualizer" aria-label="Visualizer"></canvas>
+            </div>
+            <div id="marquee" class="marquee" aria-live="polite">
+              <span id="marquee-text">Ready · pick a release from the library</span>
+            </div>
+            <div class="badges">
+              <span id="b-track" class="badge">--/--</span>
+              <span id="b-preview" class="badge" hidden>PREVIEW</span>
+              <span id="b-state" class="badge state" role="status">STOP</span>
+              <span id="b-shuffle" class="badge flag">SHF</span>
+              <span id="b-repeat" class="badge flag">RPT</span>
+            </div>
+          </div>
+        </div>
+
+        <input
+          id="seek"
+          class="seek"
+          type="range"
+          min="0"
+          max="0"
+          step="0.1"
+          value="0"
+          aria-label="Seek"
+          disabled
+        />
+
+        <div class="transport">
+          <div class="keys">
+            <button id="prev" class="key" title="Previous (Z)" aria-label="Previous">
+              <svg><use href="#i-prev" /></svg>
+            </button>
+            <button id="play" class="key main" title="Play (X)" aria-label="Play">
+              <svg><use href="#i-play" /></svg>
+            </button>
+            <button id="pause" class="key" title="Pause (C)" aria-label="Pause">
+              <svg><use href="#i-pause" /></svg>
+            </button>
+            <button id="stop" class="key" title="Stop (V)" aria-label="Stop">
+              <svg><use href="#i-stop" /></svg>
+            </button>
+            <button id="next" class="key" title="Next (B)" aria-label="Next">
+              <svg><use href="#i-next" /></svg>
+            </button>
+            <button id="eject" class="key eject" title="Open library (L)" aria-label="Open library">
+              <svg><use href="#i-eject" /></svg>
+            </button>
+          </div>
+          <div class="mods">
+            <button
+              id="shuffle"
+              class="toggle"
+              title="Shuffle (S)"
+              aria-label="Shuffle"
+              aria-pressed="false"
+            >
+              <svg><use href="#i-shuffle" /></svg>
+            </button>
+            <button
+              id="repeat"
+              class="toggle"
+              title="Repeat: off (R)"
+              aria-label="Repeat off"
+              data-repeat="off"
+            >
+              <svg><use href="#i-repeat" /></svg><span class="one">1</span>
+            </button>
+            <label class="volume" title="Volume">
+              <svg aria-hidden="true"><use href="#i-volume" /></svg>
+              <input id="volume" type="range" min="0" max="100" step="1" value="80" aria-label="Volume" />
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <nav id="tabs" class="tabs" aria-label="Panels">
+        <button id="tab-playlist" data-tab="playlist" aria-pressed="true">
+          Playlist <span id="pl-count" class="count">0</span>
+        </button>
+        <button id="tab-library" data-tab="library" aria-pressed="false">Library</button>
+      </nav>
+
+      <section id="playlist" class="panel" aria-label="Playlist">
+        <div class="bar">
+          <input id="pl-filter" type="search" placeholder="Filter playlist" aria-label="Filter playlist" />
+          <button id="pl-clear" class="ghost" title="Clear playlist">Clear</button>
+        </div>
+        <ol id="pl-items" class="list"></ol>
+        <p id="pl-empty" class="empty">Playlist is empty. Add tracks from the library.</p>
+        <div class="foot">
+          <span id="pl-summary">0 tracks</span>
+        </div>
+      </section>
+
+      <section id="library" class="panel" aria-label="Library">
+        <div id="lib-browse" class="view">
+          <div class="bar">
+            <input id="search" type="search" placeholder="Album or artist" aria-label="Find a release" />
+          </div>
+          <div id="releases" class="list grid"></div>
+          <div class="foot">
+            <span id="catalog-status" role="status"></span>
+            <button id="more" class="ghost">Load releases</button>
+          </div>
+        </div>
+        <div id="lib-album" class="view" hidden>
+          <div class="album-head">
+            <button id="back" class="icon" title="Back to releases" aria-label="Back to releases">
+              <svg><use href="#i-back" /></svg>
+            </button>
+            <div id="album-art" class="art" aria-hidden="true"><svg><use href="#i-disc" /></svg></div>
+            <div class="album-meta">
+              <strong id="album-title"></strong>
+              <span id="artist"></span>
+            </div>
+          </div>
+          <div class="bar actions">
+            <button id="play-album" class="cta">
+              <svg aria-hidden="true"><use href="#i-play" /></svg>Play
+            </button>
+            <button id="queue-album" class="ghost">
+              <svg aria-hidden="true"><use href="#i-add" /></svg>Enqueue
+            </button>
+            <span id="album-status" role="status"></span>
+          </div>
+          <details id="artist-details" hidden></details>
+          <ol id="tracks" class="list"></ol>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

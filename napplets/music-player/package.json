@@ -1,0 +1,29 @@
+{
+  "name": "@napplelets/music-player",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5194 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "type-check": "tsc --noEmit",
+    "verify": "pnpm test && pnpm type-check && pnpm build",
+    "test": "vitest run",
+    "test:conformance": "pnpm build && napplet-conformance ./dist",
+    "test:conformance:ui": "napplet-conformance --ui . --exec \"vite build --watch\""
+  },
+  "dependencies": {
+    "@napplelets/theme-dsui": "workspace:*",
+    "@napplet/sdk": "^0.39.1"
+  },
+  "devDependencies": {
+    "@napplet/conformance-cli": "^0.7.9",
+    "@napplet/vite-plugin": "^0.19.0",
+    "jsdom": "^31.0.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}
