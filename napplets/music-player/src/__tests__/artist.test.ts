@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from 'vitest';
-import { albumDetails } from './artist';
+import { albumDetails } from '../artist';
 const { bytes, getProfile } = vi.hoisted(() => ({ bytes: vi.fn(), getProfile: vi.fn() }));
 vi.mock('@napplet/sdk', () => ({ resource: { bytes }, common: { getProfile } }));
 it('loads the publisher portrait through resource and releases it on exit', async () => {

@@ -26,8 +26,8 @@ import {
   normalizeRelay,
   parseSettings,
   queryOptions,
-} from './catalog-source';
-import { createSettingsView } from './settings';
+} from '../catalog-source';
+import { createSettingsView } from '../settings';
 
 beforeEach(() => {
   store.clear();

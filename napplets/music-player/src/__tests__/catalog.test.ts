@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { newest, references, trackFilter, playable } from './catalog';
+import { newest, references, trackFilter, playable } from '../catalog';
 const author = 'a'.repeat(64);
 const ref = '36787:' + author + ':first:mix';
 const event = {

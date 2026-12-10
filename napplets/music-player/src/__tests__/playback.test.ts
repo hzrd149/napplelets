@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from 'vitest';
-import page from '../index.html?raw';
+import page from '../../index.html?raw';
 const author = 'a'.repeat(64);
 const event = (kind: number, id: string, tags: string[][]) => ({
   kind,
@@ -54,7 +54,7 @@ beforeEach(() => {
 });
 async function openAlbum(media: boolean) {
   vi.stubGlobal('napplet', { outbox: {}, ...(media ? { media: {} } : {}) });
-  await import('./main');
+  await import('../main');
   document.querySelector<HTMLButtonElement>('#releases button')!.click();
   await vi.waitFor(() => expect(document.querySelectorAll('#tracks li')).toHaveLength(2));
 }

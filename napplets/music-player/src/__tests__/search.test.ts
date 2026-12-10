@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from 'vitest';
-import type { CatalogEvent } from './catalog';
+import type { CatalogEvent } from '../catalog';
 import {
   fold,
   groupResults,
@@ -10,11 +10,11 @@ import {
   searchFilters,
   sourceKey,
   supportCache,
-} from './search';
+} from '../search';
 
 const { query } = vi.hoisted(() => ({ query: vi.fn() }));
 vi.mock('@napplet/sdk', () => ({ outbox: { query } }));
-import { createSearchView, type SearchDeps } from './search-view';
+import { createSearchView, type SearchDeps } from '../search-view';
 
 const artistKey = 'a'.repeat(64);
 const otherKey = 'b'.repeat(64);

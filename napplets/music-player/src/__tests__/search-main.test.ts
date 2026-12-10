@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from 'vitest';
-import page from '../index.html?raw';
+import page from '../../index.html?raw';
 
 /** End-to-end through main.ts: a relay that ignores NIP-50 makes search page older releases. */
 const author = 'c'.repeat(64);
@@ -45,7 +45,7 @@ it('scans older releases through browse() when the catalog relays ignore search'
   });
   document.body.innerHTML = new DOMParser().parseFromString(page, 'text/html').body.innerHTML;
   vi.stubGlobal('napplet', { outbox: {} });
-  await import('./main');
+  await import('../main');
   await vi.waitFor(() => expect(document.querySelectorAll('#releases .release')).toHaveLength(PAGE));
 
   const input = document.querySelector<HTMLInputElement>('#search')!;

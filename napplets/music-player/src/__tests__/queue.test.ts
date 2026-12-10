@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { afterRemove, clock, move, nextIndex, prevIndex } from './queue';
+import { afterRemove, clock, move, nextIndex, prevIndex } from '../queue';
 const base = { length: 3, current: 0, shuffle: false, repeat: 'off' as const, played: new Set<number>() };
 it('advances in order and stops or wraps at the end', () => {
   expect(nextIndex(base, true)).toBe(1);

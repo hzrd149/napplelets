@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import page from '../index.html?raw';
+import page from '../../index.html?raw';
 import {
   albumFavorite,
   artistFavorite,
@@ -11,7 +11,7 @@ import {
   serializeFavorites,
   toggleFavorite,
   trackFavorite,
-} from './favorites';
+} from '../favorites';
 
 const { get, set } = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }));
 vi.mock('@napplelets/theme-dsui', () => ({ installThemeClient: () => ({ close: vi.fn() }) }));
@@ -163,7 +163,7 @@ describe('favorites UI', () => {
   const $ = <T extends HTMLElement = HTMLButtonElement>(s: string) => document.querySelector<T>(s)!;
   async function openAlbum(domains: Record<string, object>) {
     vi.stubGlobal('napplet', { outbox: {}, media: {}, ...domains });
-    await import('./main');
+    await import('../main');
     $('#releases button').click();
     await vi.waitFor(() => expect(document.querySelectorAll('#tracks li')).toHaveLength(1));
   }
