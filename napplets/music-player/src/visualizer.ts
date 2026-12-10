@@ -103,28 +103,53 @@ export function createVisualizer(canvas: HTMLCanvasElement) {
 
   let raf = 0;
   let last = 0;
+  let running = false;
+  let closed = false;
+  /** Idle once the bars have decayed (or the display is off): no frames until woken. */
+  const idle = () => mode === 'off' || (!active && energy < 0.002);
   const loop = (t: number) => {
-    raf = requestAnimationFrame(loop);
-    if (reduced && t - last < 250) return;
+    if (reduced && t - last < 250) {
+      raf = requestAnimationFrame(loop);
+      return;
+    }
     last = t;
     draw(t);
+    if (idle()) running = false;
+    else raf = requestAnimationFrame(loop);
   };
-  if (ctx && typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(loop);
+  const canAnimate = !!ctx && typeof requestAnimationFrame === 'function';
+  function wake() {
+    if (running || closed || !canAnimate) return;
+    running = true;
+    raf = requestAnimationFrame(loop);
+  }
+  const resizer = typeof ResizeObserver === 'function' ? new ResizeObserver(wake) : undefined;
+  resizer?.observe(canvas);
+  wake();
 
   return {
     setActive(value: boolean) {
       active = value;
+      wake();
     },
     setMode(value: VisMode) {
       mode = value;
       canvas.dataset.mode = value;
+      wake();
     },
     /** Vary the motion per track so each song looks a little different. */
     setSeed(value: string) {
       seed = [...value].reduce((acc, c) => (acc * 31 + c.charCodeAt(0)) % 997, 7) / 100;
     },
+    /** Whether frames are currently being scheduled. */
+    get running() {
+      return running;
+    },
     close() {
+      closed = true;
       cancelAnimationFrame(raf);
+      running = false;
+      resizer?.disconnect();
     },
   };
 }

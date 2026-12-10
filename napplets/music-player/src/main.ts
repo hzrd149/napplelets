@@ -15,12 +15,11 @@ import {
   resourceBytes,
   storageGetItem,
   storageSetItem,
+  type NostrFilter,
 } from '@napplet/sdk';
 import {
   artwork,
-  compact,
   duration,
-  isCatalogEvent,
   isPreview,
   newest,
   playable,
@@ -29,8 +28,23 @@ import {
   trackFilter,
   type CatalogEvent,
 } from './catalog';
-import { afterRemove, clock, move, nextIndex, prevIndex, type Order, type Repeat } from './queue';
-import { createVisualizer, VIS_MODES, type VisMode } from './visualizer';
+import { clock } from './queue';
+import { createVisualizer, VIS_MODES } from './visualizer';
+import { createStore } from './state/store';
+import {
+  can,
+  hasNext,
+  hasPrevious,
+  initialState,
+  isActive,
+  REPEAT_LABEL,
+  STATUS_LABEL,
+  type PlayerState,
+} from './state/player';
+import { createPlaybackEngine } from './state/engine';
+import { createPersistence } from './state/persistence';
+import { createReleases, type OutboxQuery } from './state/releases';
+import { createArtCache } from './lib/art-cache';
 import {
   albumFavorite,
   artistFavorite,
@@ -45,18 +59,11 @@ import {
   createCatalogSource,
   DEFAULT_SETTINGS,
   describe as describeSource,
-  queryOptions,
   type CatalogSettings,
 } from './catalog-source';
 import { createSettingsView } from './settings';
 import { matches, parseTerms } from './search';
 import { createSearchView } from './search-view';
-
-type Status = 'stopped' | 'loading' | 'buffering' | 'playing' | 'paused';
-interface Item {
-  key: number;
-  event: CatalogEvent;
-}
 
 const theme = installThemeClient();
 const has = {
@@ -67,108 +74,37 @@ const has = {
 };
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const btn = (id: string) => $<HTMLButtonElement>(id);
-/** Catalog query options, updated in place when the catalog source changes. */
-const options: { relays?: string[]; timeoutMs: number } = queryOptions(DEFAULT_SETTINGS);
-const PAGE = 24;
 const name = (e?: CatalogEvent) => (e && tag(e, 'title')) || 'Untitled';
 
 /* ---------------------------------------------------------------- state */
 
-let releases = new Map<string, CatalogEvent>();
-let until: number | undefined;
+const store = createStore<PlayerState>(initialState());
+const engine = createPlaybackEngine(store, { mediaCreateSession, mediaDestroySession, mediaSendCommand, mediaOnState, mediaOnEnded, mediaOnCapabilities, mediaOnCommand } as never, { hasMedia: has.media });
+const persistence = createPersistence(store, has.storage ? { get: storageGetItem, set: storageSetItem } : null);
+const catalog = createReleases(outbox.query as unknown as OutboxQuery, has.outbox);
+const options = catalog.options;
+const query = (filters: NostrFilter[]) => outbox.query(filters, options);
+
 let albumVersion = 0;
 let closeArtistDetails: (() => void) | undefined;
 let albumTracks: (CatalogEvent | undefined)[] = [];
 let openRelease: CatalogEvent | undefined;
-
-let playlist: Item[] = [];
-let current = -1;
-let nextKey = 1;
-let played = new Set<number>();
-let history: number[] = [];
-let failures = 0;
-
-let session = '';
-let status: Status = 'stopped';
-let actions: readonly string[] = [];
-let subscriptions: { close(): void }[] = [];
-let playVersion = 0;
-let position = 0;
-let length = 0;
-let stamp = 0;
 let seeking = false;
-let volumeSent = -1;
-
-const prefs = {
-  volume: 0.8,
-  shuffle: false,
-  repeat: 'off' as Repeat,
-  vis: 'bars' as VisMode,
-  remaining: false,
-};
 
 const vis = createVisualizer($<HTMLCanvasElement>('vis'));
 
-/* ---------------------------------------------------------- persistence */
-
-let saveTimer: ReturnType<typeof setTimeout> | undefined;
-function save() {
-  if (!has.storage) return;
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    const list = playlist.map((item) => compact(item.event));
-    void Promise.all([
-      storageSetItem('prefs', JSON.stringify(prefs)),
-      storageSetItem('playlist', JSON.stringify({ current, list })),
-    ]).catch(() => undefined);
-  }, 300);
-}
-
-async function restore() {
-  if (!has.storage) return;
-  try {
-    const [rawPrefs, rawList] = await Promise.all([
-      storageGetItem('prefs'),
-      storageGetItem('playlist'),
-    ]);
-    const stored = JSON.parse(rawPrefs ?? '{}') as Partial<typeof prefs>;
-    if (typeof stored.volume === 'number') prefs.volume = Math.min(1, Math.max(0, stored.volume));
-    if (typeof stored.shuffle === 'boolean') prefs.shuffle = stored.shuffle;
-    if (stored.repeat === 'all' || stored.repeat === 'one') prefs.repeat = stored.repeat;
-    if (VIS_MODES.includes(stored.vis as VisMode)) prefs.vis = stored.vis as VisMode;
-    if (typeof stored.remaining === 'boolean') prefs.remaining = stored.remaining;
-    const saved = JSON.parse(rawList ?? '{}') as { current?: unknown; list?: unknown };
-    if (!playlist.length && Array.isArray(saved.list)) {
-      playlist = saved.list
-        .filter(isCatalogEvent)
-        .filter((e) => playable(e))
-        .map((event) => ({ key: nextKey++, event }));
-      const index = Number(saved.current);
-      current = Number.isInteger(index) && index < playlist.length ? index : -1;
-    }
-  } catch {
-    /* corrupt or unavailable storage: start fresh */
-  }
-}
-
 /* ------------------------------------------------------------ artwork */
 
-const artCache = new Map<string, Promise<string>>();
-function artUrl(url: string) {
-  let pending = artCache.get(url);
-  if (!pending) {
-    pending = resourceBytes(url).then((blob) => URL.createObjectURL(blob));
-    pending.catch(() => artCache.delete(url));
-    artCache.set(url, pending);
-  }
-  return pending;
-}
+const art = createArtCache((url) => resourceBytes(url));
 function paintArt(box: HTMLElement, url: string) {
+  const old = box.dataset.src;
+  if (old) art.release(old);
   box.dataset.src = url;
   box.querySelector('img')?.remove();
   box.classList.remove('loaded');
-  if (!url || !has.resource) return;
-  void artUrl(url)
+  if (!url || !has.resource) return void (box.dataset.src = '');
+  void art
+    .acquire(url)
     .then((src) => {
       if (box.dataset.src !== url) return;
       const img = document.createElement('img');
@@ -177,8 +113,12 @@ function paintArt(box: HTMLElement, url: string) {
       img.onload = () => box.classList.add('loaded');
       box.append(img);
     })
-    .catch(() => undefined);
+    .catch(() => {
+      if (box.dataset.src === url) box.dataset.src = '';
+    });
 }
+/** Release grid thumbnails: observed lazily and released when the grid is rebuilt. */
+const gridBoxes = new Set<HTMLElement>();
 const lazy =
   typeof IntersectionObserver === 'function'
     ? new IntersectionObserver(
@@ -197,11 +137,19 @@ function artBox(url: string) {
   const box = document.createElement('span');
   box.className = 'art';
   box.innerHTML = '<svg><use href="#i-disc"/></svg>';
+  gridBoxes.add(box);
   if (lazy) {
     box.dataset.lazy = url;
     lazy.observe(box);
   } else paintArt(box, url);
   return box;
+}
+function dropGridBoxes() {
+  for (const box of gridBoxes) {
+    lazy?.unobserve(box);
+    if (box.dataset.src) art.release(box.dataset.src);
+  }
+  gridBoxes.clear();
 }
 
 /* ------------------------------------------------------------ helpers */
@@ -232,198 +180,14 @@ function text(tagName: string, className: string, value: string) {
   element.textContent = value;
   return element;
 }
-const active = () => status === 'playing' || status === 'buffering';
-const can = (action: string) => !!session && actions.includes(action);
-const order = (): Order => ({
-  length: playlist.length,
-  current,
-  shuffle: prefs.shuffle,
-  repeat: prefs.repeat,
-  played: new Set(playlist.flatMap((item, i) => (played.has(item.key) ? [i] : []))),
-});
-const indexOf = (key: number) => playlist.findIndex((item) => item.key === key);
-const livePosition = () =>
-  status === 'playing' ? Math.min(length || Infinity, position + (performance.now() - stamp) / 1000) : position;
-
-/* ----------------------------------------------------------- playback */
-
-function retire() {
-  subscriptions.forEach((s) => s.close());
-  subscriptions = [];
-  if (session) mediaDestroySession(session);
-  session = '';
-  actions = [];
-  volumeSent = -1;
-}
-
-function applyVolume() {
-  if (can('volume') && volumeSent !== prefs.volume) {
-    volumeSent = prefs.volume;
-    mediaSendCommand(session, 'volume', prefs.volume);
-  }
-}
-
-async function play(index: number, record = true) {
-  const item = playlist[index];
-  const url = playable(item?.event);
-  if (!item || !url || !has.media) return;
-  const version = ++playVersion;
-  if (record && current >= 0 && current !== index && playlist[current])
-    history = [...history, playlist[current]!.key].slice(-100);
-  retire();
-  current = index;
-  played.add(item.key);
-  status = 'loading';
-  position = 0;
-  length = duration(item.event);
-  stamp = performance.now();
-  vis.setSeed(item.event.id);
-  render();
-  save();
-  try {
-    const art = artwork(item.event);
-    const result = await mediaCreateSession({
-      owner: 'shell',
-      source: { url: url.href },
-      metadata: {
-        title: name(item.event),
-        artist: tag(item.event, 'artist') || undefined,
-        album: tag(item.event, 'album') || undefined,
-        artwork: art ? { url: art } : undefined,
-        duration: length || undefined,
-        mediaType: 'audio',
-      },
-      context: { label: 'Playlist', index, total: playlist.length },
-      autoplay: true,
-    });
-    if (!result.sessionId || result.error) throw Error(result.error);
-    if (version !== playVersion) {
-      mediaDestroySession(result.sessionId);
-      return;
-    }
-    session = result.sessionId;
-    status = 'buffering';
-    const id = session;
-    const live = () => version === playVersion;
-    subscriptions.push(
-      mediaOnCapabilities(id, (value) => {
-        if (!live()) return;
-        actions = value;
-        applyVolume();
-        render();
-      }),
-      mediaOnState(id, (state) => {
-        if (!live()) return;
-        status = state.status;
-        position = state.position ?? position;
-        if (state.duration) length = state.duration;
-        stamp = performance.now();
-        if (state.status === 'playing') failures = 0;
-        if (state.reason === 'error') return void fail();
-        render();
-        if (state.status === 'stopped' && state.reason === 'ended') advance(true);
-      }),
-      mediaOnEnded(id, () => {
-        if (!live()) return;
-        ++playVersion;
-        session = '';
-        retire();
-        status = 'stopped';
-        render();
-      }),
-    );
-    if (typeof mediaOnCommand === 'function')
-      subscriptions.push(
-        mediaOnCommand(id, (action) => {
-          if (!live()) return;
-          if (action === 'next') advance(false);
-          if (action === 'prev') previous();
-        }),
-      );
-    render();
-  } catch {
-    if (version === playVersion) fail();
-  }
-}
-
-/** Skip past a track that could not play, without looping forever. */
-function fail() {
-  retire();
-  status = 'stopped';
-  failures++;
-  flash('ERR');
-  if (failures < playlist.length) setTimeout(() => advance(true), 600);
-  else failures = 0;
-  render();
-}
-
-function advance(auto: boolean) {
-  const o = order();
-  if (prefs.shuffle && o.played.size >= playlist.length && prefs.repeat === 'all') played.clear();
-  const index = nextIndex(prefs.shuffle ? order() : o, auto);
-  if (index === null) {
-    if (auto) {
-      ++playVersion;
-      retire();
-      status = 'stopped';
-      position = 0;
-      played.clear();
-      render();
-    }
-    return;
-  }
-  if (index === current && auto) played.delete(playlist[index]!.key);
-  void play(index);
-}
-
-function previous() {
-  if (can('seek') && livePosition() > 3) {
-    mediaSendCommand(session, 'seek', 0);
-    position = 0;
-    stamp = performance.now();
-    return render();
-  }
-  const indices = history.map(indexOf).filter((i) => i >= 0);
-  const index = prevIndex(order(), indices);
-  if (index === null) return;
-  if (prefs.shuffle && indices.length) history = history.slice(0, -1);
-  void play(index, false);
-}
-
+const enqueue = engine.enqueue;
+const playableOnly = (events: readonly (CatalogEvent | undefined)[]) =>
+  events.filter((e): e is CatalogEvent => !!e && !!playable(e));
 function playPressed() {
-  if (session && status === 'paused' && can('play')) return mediaSendCommand(session, 'play');
-  if (session && active()) return;
-  if (current >= 0) return void play(current);
-  if (!playlist.length) return showTab('library');
-  const first = prefs.shuffle ? (nextIndex(order(), false) ?? 0) : 0;
-  void play(first);
+  if (engine.playPressed() === 'empty') showTab('library');
 }
-function pausePressed() {
-  if (!session) return;
-  if (active() && can('pause')) mediaSendCommand(session, 'pause');
-  else if (status === 'paused' && can('play')) mediaSendCommand(session, 'play');
-}
-function stop() {
-  ++playVersion;
-  retire();
-  status = 'stopped';
-  position = 0;
-  render();
-}
-const toggle = () => (active() ? pausePressed() : playPressed());
 
 /* ------------------------------------------------------------- deck UI */
-
-let flashText = '';
-let flashTimer: ReturnType<typeof setTimeout> | undefined;
-function flash(value: string) {
-  flashText = value;
-  clearTimeout(flashTimer);
-  flashTimer = setTimeout(() => {
-    flashText = '';
-    render();
-  }, 1600);
-}
 
 let marqueeValue = '';
 function setMarquee(value: string) {
@@ -444,7 +208,8 @@ function fitMarquee() {
 }
 
 function tick() {
-  const now = livePosition();
+  const { prefs, length, status, session, flash } = store.get();
+  const now = engine.livePosition();
   if (!seeking) {
     const seek = $<HTMLInputElement>('seek');
     seek.value = String(now);
@@ -452,12 +217,14 @@ function tick() {
   const shown = seeking ? Number($<HTMLInputElement>('seek').value) : now;
   const value =
     prefs.remaining && length ? '-' + clock(length - shown) : status === 'stopped' && !session ? clock(0) : clock(shown);
-  $('time').textContent = flashText || value;
+  $('time').textContent = flash || value;
   $('time').classList.toggle('blink', status === 'paused');
   $('seek').style.setProperty('--fill', `${length ? (shown / length) * 100 : 0}%`);
 }
 
 function renderDeck() {
+  const s = store.get();
+  const { playlist, current, status, prefs, length, session, actions } = s;
   const item = playlist[current];
   const event = item?.event;
   const url = playable(event);
@@ -465,6 +232,7 @@ function renderDeck() {
   $('glyph').dataset.status = glyph;
   document.body.dataset.status = glyph;
   vis.setActive(status === 'playing');
+  if (event) vis.setSeed(event.id);
   if (event) {
     const artist = tag(event, 'artist');
     setMarquee(
@@ -483,14 +251,7 @@ function renderDeck() {
     ? `${String(current + 1).padStart(2, '0')}/${String(playlist.length).padStart(2, '0')}`
     : `--/${String(playlist.length).padStart(2, '0')}`;
   $('b-preview').hidden = !isPreview(url);
-  const labels: Record<string, string> = {
-    stopped: 'STOP',
-    loading: 'LOAD',
-    buffering: 'BUF',
-    playing: 'PLAY',
-    paused: 'PAUSE',
-  };
-  $('b-state').textContent = labels[status] ?? 'STOP';
+  $('b-state').textContent = STATUS_LABEL[status];
   $('b-shuffle').classList.toggle('on', prefs.shuffle);
   $('b-repeat').classList.toggle('on', prefs.repeat !== 'off');
   $('b-repeat').textContent = prefs.repeat === 'one' ? 'RPT1' : 'RPT';
@@ -498,17 +259,17 @@ function renderDeck() {
 
   const seek = $<HTMLInputElement>('seek');
   seek.max = String(length || 0);
-  seek.disabled = !can('seek') || !length;
+  seek.disabled = !can(s, 'seek') || !length;
 
   btn('play').disabled = !has.media || (!playlist.length && !has.outbox);
-  btn('play').classList.toggle('lit', active());
-  btn('pause').disabled = !session || !(can('pause') || can('play'));
+  btn('play').classList.toggle('lit', isActive(s));
+  btn('pause').disabled = !session || !(can(s, 'pause') || can(s, 'play'));
   btn('pause').classList.toggle('lit', status === 'paused');
   btn('stop').disabled = !session && status !== 'loading';
-  btn('next').disabled = !playlist.length || nextIndex(order(), false) === null;
-  btn('prev').disabled = !playlist.length || (current <= 0 && prefs.repeat === 'off' && !(prefs.shuffle && history.length) && !can('seek'));
+  btn('next').disabled = !hasNext(s);
+  btn('prev').disabled = !hasPrevious(s);
   btn('shuffle').setAttribute('aria-pressed', String(prefs.shuffle));
-  const repeatLabel = { off: 'Repeat off', all: 'Repeat all', one: 'Repeat one' }[prefs.repeat];
+  const repeatLabel = REPEAT_LABEL[prefs.repeat];
   btn('repeat').dataset.repeat = prefs.repeat;
   btn('repeat').setAttribute('aria-label', repeatLabel);
   btn('repeat').title = repeatLabel + ' (R)';
@@ -526,7 +287,18 @@ function renderDeck() {
 /* --------------------------------------------------------- playlist UI */
 
 let dragFrom = -1;
+let shownList: PlayerState['playlist'] | undefined;
+let shownCurrent = -2;
+let shownFilter = '';
 function renderPlaylist() {
+  const { playlist, current } = store.get();
+  const filterText = $<HTMLInputElement>('pl-filter').value;
+  // Rebuild only when the list itself changed, so media state updates keep focus and scroll.
+  if (playlist === shownList && current === shownCurrent && filterText === shownFilter) return;
+  const moved = current !== shownCurrent;
+  shownList = playlist;
+  shownCurrent = current;
+  shownFilter = filterText;
   const filter = $<HTMLInputElement>('pl-filter').value.trim().toLowerCase();
   const rows = playlist.flatMap((item, i) => {
     const event = item.event;
@@ -545,14 +317,14 @@ function renderPlaylist() {
       text('span', 'sub', artist),
       text('span', 'dur', duration(event) ? clock(duration(event)) : ''),
     );
-    main.onclick = () => void play(i);
+    main.onclick = () => void engine.play(i);
     const tools = document.createElement('span');
     tools.className = 'tools';
     tools.append(
       starButton('Favorite song', trackFavorite(event)),
-      iconButton('up', 'Move up', () => reorder(i, i - 1)),
-      iconButton('down', 'Move down', () => reorder(i, i + 1)),
-      iconButton('x', 'Remove', () => remove(i)),
+      iconButton('up', 'Move up', () => engine.move(i, i - 1)),
+      iconButton('down', 'Move down', () => engine.move(i, i + 1)),
+      iconButton('x', 'Remove', () => engine.remove(i)),
     );
     li.append(main, tools);
     if (!filter) {
@@ -571,14 +343,15 @@ function renderPlaylist() {
       li.ondrop = (e) => {
         e.preventDefault();
         li.classList.remove('over');
-        if (dragFrom >= 0) reorder(dragFrom, i);
+        if (dragFrom >= 0) engine.move(dragFrom, i);
         dragFrom = -1;
       };
     }
     return [li];
   });
   $('pl-items').replaceChildren(...rows);
-  $('pl-items').querySelector('.current')?.scrollIntoView?.({ block: 'nearest' });
+  // Follow the current track only when it changes, not on every update.
+  if (moved) $('pl-items').querySelector('.current')?.scrollIntoView?.({ block: 'nearest' });
   $('pl-empty').hidden = !!rows.length;
   $('pl-empty').textContent = playlist.length
     ? 'No tracks match the filter.'
@@ -590,51 +363,6 @@ function renderPlaylist() {
   btn('pl-clear').disabled = !playlist.length;
 }
 
-function reorder(from: number, to: number) {
-  current = move(playlist, from, to, current);
-  render();
-  save();
-}
-function remove(index: number) {
-  const [gone] = playlist.splice(index, 1);
-  if (gone) {
-    played.delete(gone.key);
-    history = history.filter((key) => key !== gone.key);
-  }
-  const was = current;
-  current = afterRemove(current, index);
-  if (was === index) {
-    stop();
-    if (playlist.length) current = Math.min(index, playlist.length - 1);
-  }
-  render();
-  save();
-}
-function clearPlaylist() {
-  stop();
-  playlist = [];
-  current = -1;
-  played.clear();
-  history = [];
-  render();
-  save();
-}
-function enqueue(events: CatalogEvent[], { replace = false, start = -1 } = {}) {
-  const items = events.filter((e) => playable(e)).map((event) => ({ key: nextKey++, event }));
-  if (!items.length) return;
-  if (replace) {
-    stop();
-    playlist = items;
-    current = -1;
-    played.clear();
-    history = [];
-  } else playlist.push(...items);
-  render();
-  save();
-  if (start >= 0) void play(replace ? start : playlist.length - items.length + start);
-  else flash(`+${items.length}`);
-}
-
 function render() {
   renderDeck();
   renderPlaylist();
@@ -643,8 +371,10 @@ function render() {
 /* ---------------------------------------------------------- library UI */
 
 function showReleases() {
+  const releases = catalog.get().releases;
   const filter = $<HTMLInputElement>('search').value.trim();
   const terms = parseTerms(filter);
+  dropGridBoxes();
   const rows = Array.from(releases.values())
     .sort((a, b) => b.created_at - a.created_at)
     .filter((e) => matches(e, terms))
@@ -665,52 +395,21 @@ function showReleases() {
     );
 }
 
-/** Load the next page of releases; concurrent callers share one in-flight page. */
-let browsing: { version: number; page: Promise<number> } | undefined;
-function browse(): Promise<number> {
-  if (browsing?.version === catalogVersion) return browsing.page;
-  const entry = { version: catalogVersion, page: loadPage() };
-  browsing = entry;
-  void entry.page.finally(() => {
-    if (browsing === entry) browsing = undefined;
-  });
-  return entry.page;
+function paintCatalog() {
+  const { loading, status, more } = catalog.get();
+  btn('more').disabled = loading;
+  btn('more').hidden = more.hidden;
+  btn('more').textContent = more.label;
+  $('catalog-status').textContent = status;
 }
-
-/** One page of releases: its size, or -1 when it failed or the source changed meanwhile. */
-async function loadPage(): Promise<number> {
-  const version = catalogVersion;
-  btn('more').disabled = true;
-  $('catalog-status').textContent = 'Loading…';
-  try {
-    const result = await outbox.query(
-      [{ kinds: [34139], '#t': ['album'], limit: PAGE, ...(until === undefined ? {} : { until }) }],
-      options,
-    );
-    // The catalog source changed while this page was loading.
-    if (version !== catalogVersion) return -1;
-    const page = result.events.map((r) => r.event);
-    releases = newest([...releases.values(), ...page]);
-    if (page.length) until = Math.min(...page.map((e) => e.created_at)) - 1;
-    showReleases();
-    btn('more').hidden = page.length < PAGE;
-    btn('more').textContent = 'Load more';
-    $('catalog-status').textContent = releases.size
-      ? `${releases.size} releases`
-      : options.relays
-        ? 'No releases on these relays.'
-        : 'No releases from shell relays.';
-    return page.length;
-  } catch {
-    if (version !== catalogVersion) return -1;
-    $('catalog-status').textContent = 'Could not load releases.';
-    btn('more').textContent = 'Retry';
-    btn('more').hidden = false;
-    return -1;
-  } finally {
-    btn('more').disabled = false;
-  }
-}
+let shownReleases = catalog.get().releases;
+catalog.subscribe(() => {
+  paintCatalog();
+  if (catalog.get().releases === shownReleases) return;
+  shownReleases = catalog.get().releases;
+  showReleases();
+});
+const browse = () => catalog.browse();
 
 async function openAlbum(album: CatalogEvent) {
   const version = ++albumVersion;
@@ -732,7 +431,7 @@ async function openAlbum(album: CatalogEvent) {
   try {
     const refs = references(album);
     const result = refs.length
-      ? await outbox.query([...new Set(refs)].map(trackFilter), options)
+      ? await query([...new Set(refs)].map(trackFilter))
       : { events: [] };
     if (version !== albumVersion) return;
     const byAddress = newest(result.events.map((r) => r.event));
@@ -781,7 +480,7 @@ async function openAlbum(album: CatalogEvent) {
 
 /** Replace the playlist with the open album and start at `from`. */
 function playAlbum(from: number) {
-  const list = albumTracks.filter((e): e is CatalogEvent => !!e && !!playable(e));
+  const list = playableOnly(albumTracks);
   const target = albumTracks[from];
   enqueue(list, { replace: true, start: Math.max(0, target ? list.indexOf(target) : 0) });
 }
@@ -817,18 +516,19 @@ function starButton(label: string, item: Favorite | null) {
 async function toggleFav(item: Favorite | null) {
   if (!item || !has.storage) return;
   const adding = !favs.has(favoriteKey(item));
-  flash((await favs.toggle(item)) ? (adding ? 'FAV +' : 'FAV -') : 'ERR');
-  tick();
+  engine.flash((await favs.toggle(item)) ? (adding ? 'FAV +' : 'FAV -') : 'ERR');
 }
 function syncFavorites() {
   for (const b of document.querySelectorAll<HTMLButtonElement>('button[data-fav]')) paintStar(b);
   renderFavorites();
 }
 
+const favoriteSongs = () =>
+  listFavorites(favs.items, 'track').flatMap((i) => (i.type === 'track' ? [i.event] : []));
 function renderFavorites() {
   for (const b of document.querySelectorAll<HTMLButtonElement>('#fav-types button'))
     b.setAttribute('aria-pressed', String(b.dataset.type === favType));
-  const songs = listFavorites(favs.items, 'track').flatMap((i) => (i.type === 'track' ? [i.event] : []));
+  const songs = favoriteSongs();
   btn('fav-play').hidden = favType === 'artist' || favType === 'album';
   btn('fav-play').disabled = !has.media || !songs.some((e) => playable(e));
   const rows = listFavorites(favs.items, favType).map((item) => {
@@ -885,15 +585,9 @@ function renderFavorites() {
 function openFavoriteAlbum(stored: CatalogEvent, id: string) {
   showTab('library');
   void openAlbum(stored);
-  if (!has.outbox) return;
-  const [, author, ...d] = id.split(':');
-  void outbox
-    .query([{ kinds: [34139], authors: [author!], '#d': [d.join(':')] }], options)
-    .then((result) => {
-      const fresh = newest([stored, ...result.events.map((r) => r.event)]).get(id);
-      if (fresh && fresh !== stored && openRelease === stored) void openAlbum(fresh);
-    })
-    .catch(() => undefined);
+  void catalog.freshAlbum(stored, id).then((fresh) => {
+    if (fresh && openRelease === stored) void openAlbum(fresh);
+  });
 }
 
 /** Filter the release browser to one artist, pulling that artist's releases in too. */
@@ -903,14 +597,7 @@ function showArtistReleases(pubkey: string, artist: string) {
   $<HTMLInputElement>('search').value = artist;
   searchView.dismiss();
   showReleases();
-  if (!has.outbox) return;
-  void outbox
-    .query([{ kinds: [34139], authors: [pubkey], '#t': ['album'] }], options)
-    .then((result) => {
-      releases = newest([...releases.values(), ...result.events.map((r) => r.event)]);
-      showReleases();
-    })
-    .catch(() => undefined);
+  void catalog.loadArtist(pubkey);
 }
 
 /* -------------------------------------------------------------- layout */
@@ -930,37 +617,20 @@ function showTab(tab: Tab) {
 /* -------------------------------------------------------------- wiring */
 
 btn('play').onclick = playPressed;
-btn('pause').onclick = pausePressed;
-btn('stop').onclick = stop;
-btn('next').onclick = () => advance(false);
-btn('prev').onclick = previous;
+btn('pause').onclick = engine.pausePressed;
+btn('stop').onclick = engine.stop;
+btn('next').onclick = () => engine.advance(false);
+btn('prev').onclick = engine.previous;
 btn('eject').onclick = () => {
   showTab('library');
   $<HTMLInputElement>('search').focus({ preventScroll: true });
 };
-btn('shuffle').onclick = () => {
-  prefs.shuffle = !prefs.shuffle;
-  played.clear();
-  if (current >= 0 && playlist[current]) played.add(playlist[current]!.key);
-  flash(prefs.shuffle ? 'SHF ON' : 'SHF OFF');
-  render();
-  save();
-};
-btn('repeat').onclick = () => {
-  prefs.repeat = prefs.repeat === 'off' ? 'all' : prefs.repeat === 'all' ? 'one' : 'off';
-  flash({ off: 'RPT OFF', all: 'RPT ALL', one: 'RPT 1' }[prefs.repeat]);
-  render();
-  save();
-};
-$('time').onclick = () => {
-  prefs.remaining = !prefs.remaining;
-  tick();
-  save();
-};
+btn('shuffle').onclick = engine.toggleShuffle;
+btn('repeat').onclick = engine.cycleRepeat;
+$('time').onclick = () => engine.setPrefs({ remaining: !store.get().prefs.remaining });
 $('vis').onclick = () => {
-  prefs.vis = VIS_MODES[(VIS_MODES.indexOf(prefs.vis) + 1) % VIS_MODES.length]!;
-  vis.setMode(prefs.vis);
-  save();
+  const { vis: mode } = store.get().prefs;
+  engine.setPrefs({ vis: VIS_MODES[(VIS_MODES.indexOf(mode) + 1) % VIS_MODES.length]! });
 };
 const seekInput = $<HTMLInputElement>('seek');
 seekInput.oninput = () => {
@@ -969,21 +639,11 @@ seekInput.oninput = () => {
 };
 seekInput.onchange = () => {
   seeking = false;
-  const value = Number(seekInput.value);
-  if (can('seek')) mediaSendCommand(session, 'seek', value);
-  position = value;
-  stamp = performance.now();
+  engine.seek(Number(seekInput.value));
   tick();
 };
 const volumeInput = $<HTMLInputElement>('volume');
-volumeInput.oninput = () => {
-  prefs.volume = Number(volumeInput.value) / 100;
-  volumeInput.style.setProperty('--fill', `${volumeInput.value}%`);
-  flash(`VOL ${volumeInput.value}`);
-  applyVolume();
-  tick();
-  save();
-};
+volumeInput.oninput = () => engine.setVolume(Number(volumeInput.value) / 100);
 for (const b of document.querySelectorAll<HTMLButtonElement>('#tabs button, #lib-switch button'))
   b.onclick = () =>
     showTab(b.dataset.tab === 'library' || b.dataset.tab === 'favorites' ? b.dataset.tab : 'playlist');
@@ -993,20 +653,16 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('#fav-types button'
     favType = type === 'artist' || type === 'album' || type === 'track' ? type : 'all';
     renderFavorites();
   };
-btn('fav-play').onclick = () =>
-  enqueue(
-    listFavorites(favs.items, 'track').flatMap((i) => (i.type === 'track' ? [i.event] : [])),
-    { replace: true, start: 0 },
-  );
+btn('fav-play').onclick = () => enqueue(favoriteSongs(), { replace: true, start: 0 });
 $('pl-filter').oninput = renderPlaylist;
-btn('pl-clear').onclick = clearPlaylist;
+btn('pl-clear').onclick = engine.clear;
 btn('more').onclick = () => void browse();
 const searchView = createSearchView({
   options,
-  version: () => catalogVersion,
-  releases: () => releases.values(),
+  version: () => catalog.get().version,
+  releases: () => catalog.get().releases.values(),
   loadMore: browse,
-  canLoadMore: () => has.outbox && !btn('more').hidden,
+  canLoadMore: catalog.canLoadMore,
   showReleases,
   openAlbum: (event) => void openAlbum(event),
   showArtist: showArtistReleases,
@@ -1027,8 +683,7 @@ btn('back').onclick = () => {
   $('lib-browse').hidden = false;
 };
 btn('play-album').onclick = () => playAlbum(0);
-btn('queue-album').onclick = () =>
-  enqueue(albumTracks.filter((e): e is CatalogEvent => !!e && !!playable(e)));
+btn('queue-album').onclick = () => enqueue(playableOnly(albumTracks));
 
 document.addEventListener('keydown', (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -1037,13 +692,13 @@ document.addEventListener('keydown', (event) => {
   if (typing) return;
   const onControl = target.matches?.('button, input');
   const keys: Record<string, () => void> = {
-    z: previous,
+    z: engine.previous,
     x: playPressed,
-    c: pausePressed,
-    v: stop,
-    b: () => advance(false),
-    s: () => btn('shuffle').click(),
-    r: () => btn('repeat').click(),
+    c: engine.pausePressed,
+    v: engine.stop,
+    b: () => engine.advance(false),
+    s: engine.toggleShuffle,
+    r: engine.cycleRepeat,
     l: () => showTab('library'),
     p: () => showTab('playlist'),
     f: () => btn('fav-current').click(),
@@ -1056,18 +711,15 @@ document.addEventListener('keydown', (event) => {
   if (onControl) return;
   if (event.key === ' ') {
     event.preventDefault();
-    toggle();
-  } else if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && can('seek') && length) {
+    engine.toggle();
+  } else if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && can(store.get(), 'seek') && store.get().length) {
     event.preventDefault();
-    const value = Math.min(length, Math.max(0, livePosition() + (event.key === 'ArrowLeft' ? -5 : 5)));
-    mediaSendCommand(session, 'seek', value);
-    position = value;
-    stamp = performance.now();
+    engine.seekBy(event.key === 'ArrowLeft' ? -5 : 5);
     tick();
   } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
     event.preventDefault();
-    volumeInput.value = String(Number(volumeInput.value) + (event.key === 'ArrowUp' ? 5 : -5));
-    volumeInput.dispatchEvent(new Event('input'));
+    const volume = Math.round(store.get().prefs.volume * 100) + (event.key === 'ArrowUp' ? 5 : -5);
+    engine.setVolume(Math.min(100, Math.max(0, volume)) / 100);
   }
 });
 
@@ -1076,42 +728,38 @@ const clockTimer = setInterval(tick, 250);
 
 window.addEventListener('pagehide', () => {
   closeArtistDetails?.();
-  ++playVersion;
-  retire();
+  persistence.flush();
+  engine.dispose();
   clearInterval(clockTimer);
   vis.close();
   theme.close();
-  for (const pending of artCache.values()) void pending.then((url) => URL.revokeObjectURL(url), () => undefined);
+  dropGridBoxes();
+  art.clear();
 });
 
 /* ---------------------------------------------------------------- boot */
 
-vis.setMode(prefs.vis);
-render();
-void restore().then(() => {
-  vis.setMode(prefs.vis);
+let shownVis = store.get().prefs.vis;
+vis.setMode(shownVis);
+store.subscribe(() => {
+  if (store.get().prefs.vis !== shownVis) vis.setMode((shownVis = store.get().prefs.vis));
   render();
 });
+render();
 $('tab-favorites').hidden = !has.storage;
 $('lib-switch').hidden = !has.storage;
 renderFavorites();
 if (has.storage) void favs.load().catch(() => undefined);
 /* Catalog source: in-napplet choice (NAP-STORAGE) > shell NAP-CONFIG > Wavlake default. */
-let catalogVersion = 0;
 function applySource(settings: CatalogSettings) {
-  delete options.relays;
-  Object.assign(options, queryOptions(settings, options.timeoutMs));
   $('source-label').textContent = describeSource(settings);
   btn('open-settings').title = 'Catalog source: ' + describeSource(settings);
 }
 const catalogSource = createCatalogSource((settings) => {
   applySource(settings);
   // Start the catalog over from the new source.
-  ++catalogVersion;
-  releases = new Map();
-  until = undefined;
+  catalog.reset(settings);
   if (!$('lib-album').hidden) btn('back').click();
-  showReleases();
   if (has.outbox) void browse();
   searchView.refresh();
 });
@@ -1119,16 +767,18 @@ const settingsView = createSettingsView(catalogSource);
 btn('open-settings').onclick = () => settingsView.open();
 btn('open-settings').hidden = !has.outbox;
 window.addEventListener('pagehide', () => catalogSource.close());
+paintCatalog();
 if (has.outbox)
   void catalogSource
     .load()
     .catch(() => DEFAULT_SETTINGS)
     .then((settings) => {
+      catalog.apply(settings);
       applySource(settings);
       return browse();
     });
-else {
-  btn('more').hidden = true;
-  $('catalog-status').textContent = 'Open in a shell with catalog access.';
-}
-if (!playlist.length) showTab(has.outbox ? 'library' : 'playlist');
+// Pick the first panel once the stored playlist is known.
+showTab(has.outbox ? 'library' : 'playlist');
+void persistence.restore().then((restored) => {
+  if (restored) showTab('playlist');
+});
